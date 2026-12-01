@@ -30,11 +30,15 @@
 
   function saveSpreadSelection() {
     try {
-      window.localStorage.setItem(SPREAD_SELECTION_KEY, JSON.stringify({
+      var selection = {
         deckType: deckType,
         spreadId: selectedSpreadId,
         overviewMethod: overviewMethod
-      }));
+      };
+      if (globalThis.DivinationPlatform.name === "web") {
+        selection.customSpreadCode = customSpreadsUi ? customSpreadsUi.exportCode(selectedSpreadId) : null;
+      }
+      window.localStorage.setItem(SPREAD_SELECTION_KEY, JSON.stringify(selection));
     } catch (_error) { /* Drawing still works when browser storage is unavailable. */ }
   }
 
@@ -1894,7 +1898,7 @@
     if (readingReported) return;
     readingReported = true;
     try {
-      var telemetry = globalThis.androidTelemetry;
+      var telemetry = globalThis.DivinationPlatform.readingTelemetry();
       if (telemetry && telemetry.isEnabled()) telemetry.logReadingCompleted(deckType, spread.length);
     } catch (_error) { /* Statistics must never interrupt a reading. */ }
   }
@@ -1903,7 +1907,7 @@
     if (freeBoardReadingReported) return;
     freeBoardReadingReported = true;
     try {
-      var telemetry = globalThis.androidTelemetry;
+      var telemetry = globalThis.DivinationPlatform.readingTelemetry();
       if (telemetry && telemetry.isEnabled()) {
         telemetry.logReadingCompleted(deckType, freeDrawn.length);
       }
@@ -1957,7 +1961,7 @@
     if (reason !== "reveal-all" || !state.cards.length || freeBoardReadingReported) return;
     freeBoardReadingReported = true;
     try {
-      var telemetry = globalThis.androidTelemetry;
+      var telemetry = globalThis.DivinationPlatform.readingTelemetry();
       if (telemetry && telemetry.isEnabled()) {
         telemetry.logReadingCompleted(state.settings.deckType, state.cards.length);
       }
@@ -2685,8 +2689,9 @@
       customSpreadsUi = globalThis.DivinationCustomSpreadUi.init({
         document: document,
         core: globalThis.DivinationCustomSpreads,
-        platform: "android",
+        platform: globalThis.DivinationPlatform.name,
         storage: null,
+        initialSpreadCode: globalThis.DivinationPlatform.name === "web" && savedSelection ? savedSelection.customSpreadCode : null,
         activateSpread: activateCustomSpread,
         onCatalogueChange: handleCustomCatalogueChange
       });
@@ -2770,6 +2775,7 @@
 
 
   window.addEventListener("quareia:mediaready", function () {
+    if (globalThis.DivinationPlatform.name !== "android") return;
     if (deckType !== "lxxxi") return;
     if (isFreeform()) renderFreeformFan();
     else {

@@ -120,7 +120,7 @@ test("web and Android each load their own versioned announcement script once", f
   assert.equal((html.match(/js\/announcements\.js/g) || []).length, 1);
   assert.match(html, /<script src="js\/announcements\.js\?v=[0-9a-f]{8}"><\/script>/);
   assert.equal((androidHtml.match(/js\/announcements\.js/g) || []).length, 1);
-  assert.match(androidHtml, /<script src="js\/announcements\.js\?v=1"><\/script>/);
+  assert.match(androidHtml, /<script src="js\/announcements\.js\?v=[0-9a-f]{8}"><\/script>/);
 });
 
 test("the bilingual privacy notice is present in the footer attribution area", function () {

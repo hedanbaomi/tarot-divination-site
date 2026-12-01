@@ -54,6 +54,15 @@
     }
   });
 
+  window.DivinationSpreadSettings = {
+    handleBack: function () {
+      if (popover.hidden) return false;
+      close();
+      btn.focus({ preventScroll: true });
+      return true;
+    }
+  };
+
   if (closeBtn) closeBtn.addEventListener("click", close);
 
   document.addEventListener("keydown", function (event) {

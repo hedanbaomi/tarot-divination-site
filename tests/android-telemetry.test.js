@@ -55,7 +55,9 @@ function createHarness(bridge) {
     renderSpreadMeta() {},
     renderResults() {}
   };
+  context.document = { documentElement: { dataset: { platform: "android" } } };
   vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(path.dirname(appPath), "platform.js"), "utf8"), context);
   vm.runInContext(`
     ${resetDeck}
     ${notifyReadingCompleted}

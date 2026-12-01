@@ -39,7 +39,9 @@
     if (meta) meta.setAttribute("content", color);
     try {
       if (global.androidThemeChrome && typeof global.androidThemeChrome.set === "function") {
-        global.androidThemeChrome.set(color, (id === "parchment" || id === "jade") ? "1" : "0");
+        // Android uses the chrome color to select its native About and dialog palette.
+        var nativeColor = id === "grove" && !classic ? "#0d1511" : color;
+        global.androidThemeChrome.set(nativeColor, (id === "parchment" || id === "jade") ? "1" : "0");
       }
     } catch (_error) {}
   }

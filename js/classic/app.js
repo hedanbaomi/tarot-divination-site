@@ -25,12 +25,15 @@
 
   function saveSpreadSelection() {
     try {
-      window.localStorage.setItem(SPREAD_SELECTION_KEY, JSON.stringify({
+      var selection = {
         deckType: deckType,
         spreadId: selectedSpreadId,
-        overviewMethod: overviewMethod,
-        customSpreadCode: customSpreadsUi ? customSpreadsUi.exportCode(selectedSpreadId) : null
-      }));
+        overviewMethod: overviewMethod
+      };
+      if (globalThis.DivinationPlatform.name === "web") {
+        selection.customSpreadCode = customSpreadsUi ? customSpreadsUi.exportCode(selectedSpreadId) : null;
+      }
+      window.localStorage.setItem(SPREAD_SELECTION_KEY, JSON.stringify(selection));
     } catch (_error) { /* Drawing still works when browser storage is unavailable. */ }
   }
 
@@ -469,7 +472,6 @@
   }
 
   var MYSTAGOGUS_BACK = "assets/cards/m/m-back.jpeg";
-  var LXXXI_BACK = LXXXI_ASSET_BASE_URL + "/backs/lxxxi-back.webp";
 
   // Non-tarot decks (Mystagogus, LXXXI) use a fixed deck back and no arcana filter.
   function isNonTarotDeck() {
@@ -478,7 +480,7 @@
 
   function deckBackImage(type) {
     type = type || deckType;
-    if (type === "lxxxi") return LXXXI_BACK;
+    if (type === "lxxxi") return getLxxxiBackImage();
     if (type === "mystagogus") return MYSTAGOGUS_BACK;
     return "";
   }
@@ -1022,7 +1024,7 @@
     if (readingReported) return;
     readingReported = true;
     try {
-      var telemetry = globalThis.DivinationWebTelemetry;
+      var telemetry = globalThis.DivinationPlatform.readingTelemetry();
       if (telemetry && telemetry.isEnabled()) telemetry.logReadingCompleted(deckType, spread.length);
     } catch (_error) { /* Statistics must never interrupt a reading. */ }
   }
@@ -1036,7 +1038,7 @@
     if (reason !== "reveal-all" || !state.cards.length || freeBoardReadingReported) return;
     freeBoardReadingReported = true;
     try {
-      var telemetry = globalThis.DivinationWebTelemetry;
+      var telemetry = globalThis.DivinationPlatform.readingTelemetry();
       if (telemetry && telemetry.isEnabled()) {
         telemetry.logReadingCompleted(state.settings.deckType, state.cards.length);
       }
@@ -1685,9 +1687,9 @@
       customSpreadsUi = globalThis.DivinationCustomSpreadUi.init({
         document: document,
         core: globalThis.DivinationCustomSpreads,
-        platform: "web",
+        platform: globalThis.DivinationPlatform.name,
         storage: null,
-        initialSpreadCode: savedSelection && savedSelection.customSpreadCode,
+        initialSpreadCode: globalThis.DivinationPlatform.name === "web" && savedSelection ? savedSelection.customSpreadCode : null,
         activateSpread: activateCustomSpread,
         onCatalogueChange: handleCustomCatalogueChange
       });
@@ -1749,7 +1751,7 @@
         draftApi: globalThis.DivinationFreeBoardDraft,
         draftKey: "quareia-divination-free-board-draft-v1-classic",
         recordsApi: globalThis.DivinationHistoryRecords,
-        platform: "web",
+        platform: globalThis.DivinationPlatform.name,
         getBackImage: deckBackImage,
         onChange: notifyFreeBoardReadingCompleted,
         allDecks: allDecksForFreeBoard(),
@@ -1782,6 +1784,14 @@
       resetDeck();
     }
   }
+
+  window.addEventListener("quareia:mediaready", function () {
+    if (globalThis.DivinationPlatform.name !== "android") return;
+    if (deckType !== "lxxxi" || isFreeform()) return;
+    renderDeckSpread();
+    renderSpreadCards();
+    renderResults();
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

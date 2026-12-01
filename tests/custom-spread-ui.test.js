@@ -102,8 +102,8 @@ test("custom activation protects completion when Major Arcana only is too small"
 });
 
 test("web and Android use explicit non-cloud platform boundaries", function () {
-  assert.match(webApp, /platform:\s*"web"/);
-  assert.match(androidApp, /platform:\s*"android"/);
+  assert.match(webApp, /platform:\s*globalThis\.DivinationPlatform\.name/);
+  assert.match(androidApp, /platform:\s*globalThis\.DivinationPlatform\.name/);
 
   var ui = read("js/custom-spread-ui.js");
   assert.doesNotMatch(ui, /Account|Cloud|fetch\s*\(|XMLHttpRequest|WebSocket/);

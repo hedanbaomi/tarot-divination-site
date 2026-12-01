@@ -5,13 +5,9 @@ Stuart Littlejohn, and Cassandra Beanland. Used with written permission under
 the protected-material non-commercial conditions. Excluded from
 AGPL-3.0-only, MPL-2.0, and the Mini Program proprietary software licence.
 
-The public source repository does not distribute LXXXI card images. The website
-loads low-resolution WebP display derivatives from the versioned resource base:
-
-`https://assets.luotianyi.fun/tarot-divination-site/lxxxi/v1`
-
-- Card faces: `cards/lxxxi-01.webp` … `cards/lxxxi-81.webp`
-- Card back: `backs/lxxxi-back.webp`
+The public source repository does not distribute LXXXI card images. The Android
+app obtains card faces and backs through the local media route supplied by its
+host when the protected artwork is available.
 
 Card meanings in `js/lxxxi-data.js` are extracted from the official companion
 booklet 《LXXXI 奎瑞亞魔法牌說明書》（繁體中文版） and rendered in simplified

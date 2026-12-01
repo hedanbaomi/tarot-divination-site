@@ -5,10 +5,15 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const scripts = ["tarot-data", "mystagogus-data", "lxxxi-data", "spreads", "i18n-data-en", "i18n", "history-markdown", "history-ui"];
+const scripts = ["tarot-data", "mystagogus-data", "lxxxi-media", "lxxxi-data", "spreads", "i18n-data-en", "i18n", "history-markdown", "history-ui"];
 function load(assets = root) {
   const context = vm.createContext({});
-  scripts.forEach((name) => vm.runInContext(fs.readFileSync(path.join(assets, "js", name + ".js"), "utf8"), context));
+  scripts.forEach((name) => {
+    if (name === "i18n" && assets !== root) {
+      vm.runInContext(fs.readFileSync(path.join(assets, "js", "android-i18n-overrides.js"), "utf8"), context);
+    }
+    vm.runInContext(fs.readFileSync(path.join(assets, "js", name + ".js"), "utf8"), context);
+  });
   return context;
 }
 function record(deckType, cardId, extra = {}) {

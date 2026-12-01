@@ -29,6 +29,7 @@ function loadDivinationEnvironment() {
   const files = [
     "js/tarot-data.js",
     "js/mystagogus-data.js",
+    "js/lxxxi-media.js",
     "js/lxxxi-data.js",
     "js/spreads.js",
     "js/i18n-data-en.js",

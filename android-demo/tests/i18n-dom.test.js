@@ -138,6 +138,8 @@ function createFixture(systemLanguage) {
     globalThis: null
   };
   context.globalThis = context;
+  var overrides = fs.readFileSync(path.join(demoRoot, "app/src/main/assets/www/js/android-i18n-overrides.js"), "utf8");
+  vm.runInNewContext(overrides, context, { filename: "android-i18n-overrides.js" });
   vm.runInNewContext(i18nSource, context, { filename: "i18n.js" });
   return {
     api: context.DivinationI18n,
@@ -196,9 +198,9 @@ test("history privacy copy distinguishes local history from anonymous statistics
 });
 
 test("Android history save copy talks about this device, not a browser", function () {
-  assert.match(i18nSource, /"history\.savedFreeBoard": "自由画板已保存到本机占卜历史。"/);
-  assert.match(i18nSource, /"history\.savedFreeBoard": "Free Board saved to this device's divination history\."/);
-  assert.match(i18nSource, /"history\.saved": "开牌完成，已自动保存到本机占卜历史。"/);
-  assert.doesNotMatch(i18nSource, /当前浏览器的占卜历史/);
-  assert.doesNotMatch(i18nSource, /this browser's divination history/);
+  assert.match(fs.readFileSync(path.join(demoRoot, "app/src/main/assets/www/js/android-i18n-overrides.js"), "utf8"), /"history\.savedFreeBoard": "自由画板已保存到本机占卜历史。"/);
+  assert.match(fs.readFileSync(path.join(demoRoot, "app/src/main/assets/www/js/android-i18n-overrides.js"), "utf8"), /"history\.savedFreeBoard": "Free Board saved to this device's divination history\."/);
+  assert.match(fs.readFileSync(path.join(demoRoot, "app/src/main/assets/www/js/android-i18n-overrides.js"), "utf8"), /"history\.saved": "开牌完成，已自动保存到本机占卜历史。"/);
+  assert.doesNotMatch(createFixture("zh-CN").api.t("history.savedFreeBoard"), /当前浏览器的占卜历史/);
+  assert.doesNotMatch(createFixture("en").api.t("history.savedFreeBoard"), /this browser's divination history/);
 });

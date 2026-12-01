@@ -44,8 +44,8 @@ test("classic Android bundle exposes Free Board in the platform-preserving load 
   assert.ok(html.indexOf("js/free-board-draft.js") < html.indexOf("js/history-records.js"));
   assert.ok(html.indexOf("js/history-ui.js") < html.indexOf("js/free-board-ui.js"));
   assert.ok(html.indexOf("js/free-board-ui.js") < html.indexOf("js/classic/app.js"));
-  assert.match(html, /js\/announcements\.js\?v=1/);
-  assert.match(html, /js\/back-handler\.js\?v=20261123-image-export/);
+  assert.match(html, /js\/announcements\.js\?v=[0-9a-f]{8}/);
+  assert.match(html, /js\/back-handler\.js\?v=[0-9a-f]{8}/);
   assert.match(app, /function freeBoardCardsForDeck\(type, filter\)/);
   assert.match(app, /cards: shuffle\(freeBoardCardsForDeck\(deckType, filter\)\)/);
   assert.match(app, /getLxxxiBackImage/);
@@ -54,13 +54,13 @@ test("classic Android bundle exposes Free Board in the platform-preserving load 
   assert.match(freeBoardUi, /card\.revealed && card\.orientation === "reversed"/);
   assert.doesNotMatch(freeBoardUi, /free-board-card-back-label/);
   assert.doesNotMatch(freeBoardUi, /free-board-pile-card-back[\s\S]{0,160}freeBoard\.faceDown/);
-  assert.match(app, /platform: "android"/);
+  assert.match(app, /platform: globalThis\.DivinationPlatform\.name/);
   assert.match(app, /getBackImage: deckBackImage/);
   assert.match(app, /if \(type === "mystagogus"\) return MYSTAGOGUS_BACK;\s*return "";/);
-  assert.match(app, /androidTelemetry/);
+  assert.match(app, /DivinationPlatform\.readingTelemetry\(\)/);
   assert.match(history, /saveRecord: saveRecord/);
   assert.match(history, /handleBack/);
-  assert.match(i18n, /function detectSystemLocale\(\)/);
+  assert.match(read("js/android-i18n-overrides.js"), /defaultLocale: function/);
   assert.match(i18n, /tForLocale: tForLocale/);
   assert.match(i18n, /freeBoard\.title/);
   assert.match(css, /\.free-board-viewport[\s\S]*touch-action: none/);

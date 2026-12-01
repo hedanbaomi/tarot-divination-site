@@ -3,38 +3,13 @@
  * Deck concept & card art © Josephine McCarthy, Stuart Littlejohn, Cassandra Beanland.
  */
 const lxxxiSource = "参考《LXXXI 奎瑞亚魔法牌·牌意说明书》（繁体中文版）整理翻译";
-
-/*
- * OFFLINE / ENCRYPTED BUILD ONLY (Android demo)
- * ----------------------------------------------
- * Card art is served by the Android host from a per-process opaque HTTPS
- * route. The route is injected only after the trusted bundled page finishes
- * loading. This file remains standalone-friendly for website/Node tests.
- */
-const LXXXI_ASSET_BASE_URL = "offline://lxxxi"; // retained for module.exports compat
-
-function getLxxxiImagePath(num) {
-  var n = num < 10 ? "0" + num : String(num);
-  return "lxxxi-" + n;
-}
-
-/**
- * Resolve a logical card key ("lxxxi-42") to a request URL. The native host
- * injects `window.__qMediaBase` after the local page is trusted; without it,
- * return the logical key so non-Android tests never attempt a native call.
- */
-function resolveLxxxiImage(key) {
-  var base = (typeof window !== "undefined" && typeof window.__qMediaBase === "string")
-    ? window.__qMediaBase.replace(/\/$/, "")
-    : "";
-  if (!base) return key;
-  return base + "/" + encodeURIComponent(key);
-}
-
-/** Card back for the LXXXI deck. */
-function getLxxxiBackImage() {
-  return resolveLxxxiImage("lxxxi-back");
-}
+// The platform resolver is loaded first in browsers and required directly in Node.
+const lxxxiMedia = typeof module !== "undefined" && module.exports
+  ? require("./lxxxi-media.js")
+  : globalThis.QuareiaLxxxiMedia;
+const LXXXI_ASSET_BASE_URL = lxxxiMedia.base;
+function getLxxxiImagePath(num) { return lxxxiMedia.getImagePath(num); }
+function getLxxxiBackImage() { return lxxxiMedia.getBackImage(); }
 
 const lxxxiDeck = [
   {
@@ -627,15 +602,7 @@ lxxxiDeck.forEach(function (card) {
   card.id = "lxxxi-" + (card.number < 10 ? "0" + card.number : String(card.number));
   card.deck = "lxxxi";
   card.arcana = "lxxxi";
-  // Store only the logical key. Android resolves it to a short-lived opaque
-  // image request when the card is rendered; JavaScript never caches bytes.
-  var key = getLxxxiImagePath(card.number);
-  card._imageKey = key;
-  Object.defineProperty(card, "image", {
-    get: function () { return resolveLxxxiImage(key); },
-    enumerable: true,
-    configurable: true
-  });
+  lxxxiMedia.attachImage(card);
   card.source = lxxxiSource;
 });
 
@@ -647,7 +614,6 @@ if (typeof module !== "undefined" && module.exports) {
     lxxxiDeckFull: lxxxiDeckFull,
     lxxxiSource: lxxxiSource,
     LXXXI_ASSET_BASE_URL: LXXXI_ASSET_BASE_URL,
-    getLxxxiImagePath: getLxxxiImagePath,
-    getLxxxiBackImage: getLxxxiBackImage
+    getLxxxiImagePath: getLxxxiImagePath
   };
 }

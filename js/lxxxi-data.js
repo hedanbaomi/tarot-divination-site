@@ -3,12 +3,13 @@
  * Deck concept & card art © Josephine McCarthy, Stuart Littlejohn, Cassandra Beanland.
  */
 const lxxxiSource = "参考《LXXXI 奎瑞亚魔法牌·牌意说明书》（繁体中文版）整理翻译";
-const LXXXI_ASSET_BASE_URL = "https://assets.luotianyi.fun/tarot-divination-site/lxxxi/v1";
-
-function getLxxxiImagePath(num) {
-  var n = num < 10 ? "0" + num : String(num);
-  return LXXXI_ASSET_BASE_URL + "/cards/lxxxi-" + n + ".webp";
-}
+// The platform resolver is loaded first in browsers and required directly in Node.
+const lxxxiMedia = typeof module !== "undefined" && module.exports
+  ? require("./lxxxi-media.js")
+  : globalThis.QuareiaLxxxiMedia;
+const LXXXI_ASSET_BASE_URL = lxxxiMedia.base;
+function getLxxxiImagePath(num) { return lxxxiMedia.getImagePath(num); }
+function getLxxxiBackImage() { return lxxxiMedia.getBackImage(); }
 
 const lxxxiDeck = [
   {
@@ -601,7 +602,7 @@ lxxxiDeck.forEach(function (card) {
   card.id = "lxxxi-" + (card.number < 10 ? "0" + card.number : String(card.number));
   card.deck = "lxxxi";
   card.arcana = "lxxxi";
-  card.image = getLxxxiImagePath(card.number);
+  lxxxiMedia.attachImage(card);
   card.source = lxxxiSource;
 });
 

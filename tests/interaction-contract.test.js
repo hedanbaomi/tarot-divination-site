@@ -38,7 +38,7 @@ test("website uses the branded dialog for spread and history confirmations", fun
   });
   assert.match(history, /await requestDeletion\(t\("history\.deleteConfirm"\)\)/);
   assert.match(history, /await requestDeletion\(t\("history\.clearConfirm"\)\)/);
-  assert.match(dialogs, /root\.DivinationDialog = \{ request: request \}/);
+  assert.match(dialogs, /root\.DivinationDialog = \{ request: request, handleBack: handleBack \}/);
   assert.match(html, /<dialog class="confirm-overlay" id="confirmDialog"/);
   assert.match(html, /id="confirmCancelBtn"/);
   assert.match(html, /id="confirmProceedBtn"/);
