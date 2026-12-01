@@ -7,172 +7,18 @@
 
   var activeController = null;
 
-  var fallbackI18n = null;
+  var detailUi = globalThis.DivinationHistoryDetailUi;
+  var statsUi = globalThis.DivinationHistoryStatsUi;
   var fallbackStats = null;
   if (typeof require === "function") {
-    fallbackI18n = require("./i18n.js");
+    detailUi = require("./history-detail-ui.js");
+    statsUi = require("./history-stats-ui.js");
     fallbackStats = require("./history-stats.js");
   }
-
-  function i18n() {
-    return globalThis.DivinationI18n || fallbackI18n;
-  }
-
-  function t(key, values) {
-    var api = i18n();
-    return api ? api.t(key, values) : key;
-  }
-
-  function localized(value, field) {
-    if (!value) return "";
-    var api = i18n();
-    return api
-      ? api.field(value, field)
-      : value[field];
-  }
-
-  function currentSpread(record, customResolver) {
-    if (!record || record.layoutMode === "freeform" || !record.spreadId) return null;
-    if (typeof customResolver === "function") {
-      var resolved = customResolver(record);
-      if (resolved && resolved.id === record.spreadId && Array.isArray(resolved.positions)) {
-        return resolved;
-      }
-    }
-    if (typeof getSpreadById !== "function") return null;
-    var spread = getSpreadById(record.deckType, record.spreadId);
-    return spread && spread.id === record.spreadId && Array.isArray(spread.positions) ? spread : null;
-  }
-
-  function canRenderActualSpread(record, spread) {
-    return Boolean(
-      record &&
-      record.layoutMode !== "freeform" &&
-      spread &&
-      Array.isArray(spread.positions) &&
-      spread.positions.length > 0 &&
-      Array.isArray(record.cards) &&
-      record.cards.length > 0 &&
-      record.cards.every(function (card) {
-        return Number.isInteger(card.slotIndex) && Boolean(spread.positions[card.slotIndex]);
-      })
-    );
-  }
-
-  function currentDeck(record) {
-    if (record.deckType === "tarot" && typeof tarotDeckFull !== "undefined") return tarotDeckFull;
-    if (record.deckType === "mystagogus" && typeof mystagogusDeckFull !== "undefined") return mystagogusDeckFull;
-    if (record.deckType === "lxxxi" && typeof lxxxiDeckFull !== "undefined") return lxxxiDeckFull;
-    return [];
-  }
-
-  function displaySpreadName(record, customResolver) {
-    if (record && record.layoutMode === "freeform") return t("history.freeBoard");
-    var spread = currentSpread(record, customResolver);
-    return localized(spread, "name") || record.spreadName;
-  }
-
-  function displayPositionName(record, card, customResolver) {
-    var spread = currentSpread(record, customResolver);
-    var position = spread && spread.positions && spread.positions[card.slotIndex];
-    return localized(position, "name") || card.positionName;
-  }
-
-  function sourceForCard(record, card) {
-    return currentDeck(record).find(function (item) { return item.id === card.cardId; });
-  }
-
-  function displayCardName(record, card) {
-    return localized(sourceForCard(record, card), "name") || card.cardName;
-  }
-
-  function getCardInterpretation(record, card, sourceCard) {
-    if (!sourceCard) return { keywords: [], meaning: "" };
-    var showReversed = record.orientationMode === "mixed" && card.orientation === "reversed";
-    return {
-      keywords: localized(sourceCard, showReversed ? "reversedKeywords" : "uprightKeywords") || [],
-      meaning: localized(sourceCard, showReversed ? "reversedMeaning" : "uprightMeaning") || ""
-    };
-  }
-
-  function displayDeckName(record) {
-    return t("deck.name." + record.deckType) || record.deckName;
-  }
-
-  function formatMarkdown(records, resolveSpread) {
-    return globalThis.DivinationHistoryMarkdown.format(records, {
-      t: t,
-      formatTime: formatTime,
-      deckName: displayDeckName,
-      spreadName: function (record) { return displaySpreadName(record, resolveSpread); },
-      positionName: function (record, card) { return displayPositionName(record, card, resolveSpread); },
-      cardName: displayCardName,
-      interpretation: function (record, card) {
-        return getCardInterpretation(record, card, sourceForCard(record, card));
-      }
-    });
-  }
-
-  // Only bundled deck entries supply media URLs. Imported snapshots supply
-  // names and geometry when a definition is no longer installed.
-  function imageModel(record, resolveSpread) {
-    var spread = currentSpread(record, resolveSpread);
-    var freeform = record.layoutMode === "freeform";
-    var credit = globalThis.DivinationHistoryMarkdown.deckCredit(record.deckType, t)
-      .replace(/\[([^\]]+)\]\((https:[^)]+)\)/g, "$1 ($2)");
-    var artCredit = record.deckType === "tarot" ? t("image.tarotArt") : t("attribution." + record.deckType + "Rights");
-    var cards = record.cards.slice().sort(function (a, b) {
-      if (freeform) return a.drawOrder - b.drawOrder;
-      return a.slotIndex - b.slotIndex || (a.layer === "minor") - (b.layer === "minor");
-    }).map(function (card) {
-      var hidden = freeform && card.revealed === false;
-      var source = hidden ? null : sourceForCard(record, card);
-      var pos = spread && spread.positions[card.slotIndex];
-      return {
-        number: freeform ? card.drawOrder : card.positionNumber,
-        positionName: freeform ? "" : localized(pos, "name") || card.positionName,
-        name: hidden ? t("history.freeBoardHidden") : localized(source, "name") || card.cardName,
-        hidden: hidden,
-        image: source && source.image || "",
-        orientation: hidden ? "upright" : card.orientation,
-        orientationLabel: hidden ? "" : t("orientation." + card.orientation),
-        realmLabel: localized(source && source.realm, "name"),
-        realmBorder: source && source.realm ? source.realm.border : "",
-        layer: card.layer || null,
-        layerLabel: card.layer ? t("history.layer." + card.layer).replace(/^\s*[·•]\s*/, "") : "",
-        column: pos && pos.column, row: pos && pos.row,
-        columnSpan: pos && pos.columnSpan, rowSpan: pos && pos.rowSpan,
-        offsetX: pos && pos.offsetX, offsetY: pos && pos.offsetY, rotation: pos && pos.rotation,
-        x: card.x, y: card.y, z: card.z, boardRotation: card.boardRotation
-      };
-    });
-    return {
-      title: displaySpreadName(record, resolveSpread), deckName: displayDeckName(record),
-      date: formatTime(record.createdAt), question: record.question || "", freeform: freeform,
-      columns: spread && spread.columns, rows: spread && spread.rows, cards: cards,
-      labels: { hidden: t("history.freeBoardHidden"), question: t("history.question"), index: t("image.positions"), sources: t("history.sourcesAndCredits") },
-      credit: [credit, artCredit, t("image.unofficial")].join("\n"),
-      projectUrl: "https://github.com/hedanbaomi/tarot-divination-site", officialUrl: "https://www.quareia.com"
-    };
-  }
+  var t = detailUi.t;
 
   function byId(id) {
     return document.getElementById(id);
-  }
-
-  function formatTime(value) {
-    var date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat(
-      i18n() && i18n().isEnglish() ? "en-US" : "zh-CN",
-      {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit"
-      }
-    ).format(date);
   }
 
   function button(text, className) {
@@ -183,16 +29,11 @@
     return element;
   }
 
-  function createDefinition(label, value) {
-    var row = document.createElement("div");
-    row.className = "history-definition-row";
-    var term = document.createElement("dt");
-    term.textContent = label;
-    var description = document.createElement("dd");
-    description.textContent = value;
-    row.appendChild(term);
-    row.appendChild(description);
-    return row;
+  function textElement(tagName, className, value) {
+    var element = document.createElement(tagName);
+    element.className = className;
+    element.textContent = value;
+    return element;
   }
 
   function createSerialTaskQueue() {
@@ -201,38 +42,6 @@
       var run = tail.then(task, task);
       tail = run.catch(function () {});
       return run;
-    };
-  }
-
-  function calculateFreeformPreviewLayout(cards) {
-    var cardWidth = 104;
-    var cardHeight = 158;
-    var padding = 18;
-    var minCardScale = 0.5;
-    var minX = cards.reduce(function (value, card) { return Math.min(value, card.x); }, 0);
-    var minY = cards.reduce(function (value, card) { return Math.min(value, card.y); }, 0);
-    var maxX = cards.reduce(function (value, card) { return Math.max(value, card.x); }, 0);
-    var maxY = cards.reduce(function (value, card) { return Math.max(value, card.y); }, 0);
-    var positionWidth = Math.max(0, maxX - minX);
-    var positionHeight = Math.max(0, maxY - minY);
-    var widthScale = positionWidth === 0
-      ? 1
-      : Math.max(0, (560 - cardWidth * minCardScale) / positionWidth);
-    var heightScale = positionHeight === 0
-      ? 1
-      : Math.max(0, (340 - cardHeight * minCardScale) / positionHeight);
-    var positionScale = Math.min(1, widthScale, heightScale);
-    var cardScale = Math.max(minCardScale, positionScale);
-    return {
-      minX: minX,
-      minY: minY,
-      positionScale: positionScale,
-      cardScale: cardScale,
-      cardWidth: cardWidth,
-      cardHeight: cardHeight,
-      padding: padding,
-      stageWidth: Math.max(260, positionWidth * positionScale + cardWidth * cardScale + padding * 2),
-      stageHeight: Math.max(190, positionHeight * positionScale + cardHeight * cardScale + padding * 2)
     };
   }
 
@@ -309,6 +118,33 @@
       deleteButton: byId("historyDeleteBtn"),
       clear: byId("historyClearBtn")
     };
+
+    var renderDetail = detailUi.createRenderer(elements.detailTitle, elements.detailBody, resolveSpread, function () {
+      actualLayoutOpen = !actualLayoutOpen;
+      return actualLayoutOpen;
+    });
+    var renderStatsBody = statsUi.createRenderer(elements.statsBody, statsApi, {
+      selectCategory: function (categoryId) {
+        statsCategoryId = statsCategoryId === categoryId ? null : categoryId;
+        statsExpanded = false;
+        renderStats();
+      },
+      toggleExpanded: function () {
+        statsExpanded = !statsExpanded;
+        renderStats();
+      },
+      viewCardRecords: function (entry, summary) {
+        var previousDeck = cardFilter ? cardFilter.previousDeck : elements.filter.value;
+        cardFilter = {
+          deckType: entry.deckType, cardId: entry.cardId, entry: entry,
+          period: summary.period, cutoffMs: summary.cutoffMs, previousDeck: previousDeck
+        };
+        setDeckFilter(entry.deckType);
+        elements.search.value = "";
+        renderList();
+        elements.cardFilter.focus();
+      }
+    }, t, detailUi.localized);
 
     var noteEditors = {
       question: {
@@ -410,13 +246,6 @@
       syncDialogViews();
     }
 
-    function formatPercent(ratio) {
-      if (!ratio || ratio <= 0) return "0";
-      var pct = ratio * 100;
-      if (pct < 1) return pct.toFixed(1);
-      return String(Math.round(pct));
-    }
-
     function preferredStatsDeck() {
       if (elements.filter && elements.filter.value) {
         return elements.filter.value;
@@ -424,317 +253,22 @@
       return "all";
     }
 
-    function syncStatsControls() {
-      if (elements.statsDecks) {
-        Array.prototype.forEach.call(elements.statsDecks.querySelectorAll("[data-stats-deck]"), function (btn) {
-          var active = btn.getAttribute("data-stats-deck") === statsDeck;
-          btn.classList.toggle("is-active", active);
-          btn.setAttribute("aria-pressed", String(active));
-        });
-      }
-      if (elements.statsPeriods) {
-        Array.prototype.forEach.call(elements.statsPeriods.querySelectorAll("[data-stats-period]"), function (btn) {
-          var active = btn.getAttribute("data-stats-period") === statsPeriod;
-          btn.classList.toggle("is-active", active);
-          btn.setAttribute("aria-pressed", String(active));
-        });
-      }
-    }
-
-    function createStatsKpi(label, value) {
-      var card = document.createElement("div");
-      card.className = "history-stats-kpi";
-      card.appendChild(textElement("span", "history-stats-kpi-label", label));
-      card.appendChild(textElement("strong", "history-stats-kpi-value", value));
-      return card;
-    }
-
     function renderStats() {
       if (!elements.statsBody || !statsApi) return;
       if (!statsDeck || !statsDeckUserPicked) {
         statsDeck = statsApi.pickDefaultDeck(allRecords, preferredStatsDeck());
       }
-      syncStatsControls();
+      statsUi.syncControls(elements.statsDecks, elements.statsPeriods, statsDeck, statsPeriod);
       syncDialogViews();
 
       var summary = statsApi.summarize(allRecords, {
         deckType: statsDeck,
         period: statsPeriod
       });
-      var categoryById = new Map();
-      summary.categories.forEach(function (cat) { categoryById.set(cat.id, cat); });
-      if (statsCategoryId && !categoryById.has(statsCategoryId)) statsCategoryId = null;
-
-      elements.statsBody.replaceChildren();
-
-      if (summary.totalDraws === 0) {
-        elements.statsBody.appendChild(textElement(
-          "p",
-          "history-stats-empty",
-          t(summary.deckType === "all" ? "history.stats.emptyAll" : "history.stats.empty")
-        ));
-        return;
+      if (statsCategoryId && !summary.categories.some(function (category) { return category.id === statsCategoryId; })) {
+        statsCategoryId = null;
       }
-
-      var kpis = document.createElement("div");
-      kpis.className = "history-stats-kpis";
-      kpis.appendChild(createStatsKpi(t("history.stats.readings"), String(summary.readingCount)));
-      kpis.appendChild(createStatsKpi(t("history.stats.draws"), String(summary.totalDraws)));
-      kpis.appendChild(createStatsKpi(t("history.stats.unique"), summary.uniqueCards + " / " + summary.deckSize));
-      elements.statsBody.appendChild(kpis);
-
-      if (summary.arcana) {
-        var arcanaCard = document.createElement("section");
-        arcanaCard.className = "history-stats-section history-stats-arcana";
-        arcanaCard.appendChild(textElement("h3", "history-stats-heading", t("history.stats.arcanaTitle")));
-
-        var majorPct = summary.arcana.major.share * 100;
-        var minorPct = summary.arcana.minor.share * 100;
-        var bar = document.createElement("div");
-        bar.className = "history-stats-arcana-bar";
-        bar.setAttribute("aria-hidden", "true");
-        var majorSeg = document.createElement("span");
-        majorSeg.className = "history-stats-arcana-major";
-        majorSeg.style.width = majorPct.toFixed(1) + "%";
-        var minorSeg = document.createElement("span");
-        minorSeg.className = "history-stats-arcana-minor";
-        minorSeg.style.width = minorPct.toFixed(1) + "%";
-        bar.appendChild(majorSeg);
-        bar.appendChild(minorSeg);
-        arcanaCard.appendChild(bar);
-
-        var legend = document.createElement("div");
-        legend.className = "history-stats-arcana-legend";
-        var majorItem = document.createElement("span");
-        majorItem.className = "history-stats-arcana-item";
-        majorItem.appendChild(textElement("span", "history-stats-swatch history-stats-swatch-major", ""));
-        majorItem.appendChild(textElement("span", "", t("history.stats.major") + " · " +
-          t("history.stats.countAndPct", {
-            count: summary.arcana.major.count,
-            pct: formatPercent(summary.arcana.major.share)
-          })));
-        var minorItem = document.createElement("span");
-        minorItem.className = "history-stats-arcana-item";
-        minorItem.appendChild(textElement("span", "history-stats-swatch history-stats-swatch-minor", ""));
-        minorItem.appendChild(textElement("span", "", t("history.stats.minor") + " · " +
-          t("history.stats.countAndPct", {
-            count: summary.arcana.minor.count,
-            pct: formatPercent(summary.arcana.minor.share)
-          })));
-        legend.appendChild(majorItem);
-        legend.appendChild(minorItem);
-        arcanaCard.appendChild(legend);
-
-        if (summary.orientation && summary.orientation.hasReversed) {
-          arcanaCard.appendChild(textElement(
-            "p",
-            "history-stats-subline",
-            t("history.stats.orientationSummary", {
-              upright: summary.orientation.upright.count,
-              uprightPct: formatPercent(summary.orientation.upright.share),
-              reversed: summary.orientation.reversed.count,
-              reversedPct: formatPercent(summary.orientation.reversed.share)
-            })
-          ));
-        }
-        elements.statsBody.appendChild(arcanaCard);
-      }
-
-      var catSection = document.createElement("section");
-      catSection.className = "history-stats-section";
-      catSection.appendChild(textElement(
-        "h3",
-        "history-stats-heading",
-        t(summary.deckType === "all" ? "history.stats.decksTitle" : "history.stats.categoriesTitle")
-      ));
-      catSection.appendChild(textElement("p", "history-stats-hint", t("history.stats.hint." + summary.deckType)));
-
-      var catList = document.createElement("div");
-      catList.className = "history-stats-categories";
-      summary.categories.forEach(function (cat) {
-        var row = document.createElement("button");
-        row.type = "button";
-        row.className = "history-stats-cat-row";
-        row.setAttribute("data-stats-category", cat.id);
-        var selected = statsCategoryId === cat.id;
-        row.classList.toggle("is-selected", selected);
-        row.setAttribute("aria-pressed", String(selected));
-
-        var head = document.createElement("div");
-        head.className = "history-stats-cat-head";
-        var labelWrap = document.createElement("span");
-        labelWrap.className = "history-stats-cat-name";
-        if (cat.swatch) {
-          var swatch = document.createElement("span");
-          swatch.className = "history-stats-swatch";
-          swatch.setAttribute("data-stats-swatch", cat.swatch);
-          swatch.setAttribute("aria-hidden", "true");
-          labelWrap.appendChild(swatch);
-        }
-        labelWrap.appendChild(textElement("span", "", localized(cat, "name")));
-
-        var metricWrap = document.createElement("span");
-        metricWrap.className = "history-stats-cat-metrics";
-        metricWrap.appendChild(textElement("strong", "", t("history.stats.countAndPct", {
-          count: cat.count,
-          pct: formatPercent(cat.share)
-        })));
-        if (summary.deckType !== "all") {
-          metricWrap.appendChild(textElement("span", "history-stats-baseline", t("history.stats.deckBaseline", {
-            pct: formatPercent(cat.expectedShare)
-          })));
-        }
-        head.appendChild(labelWrap);
-        head.appendChild(metricWrap);
-        row.appendChild(head);
-
-        var track = document.createElement("div");
-        track.className = "history-stats-bar-track";
-        track.setAttribute("aria-hidden", "true");
-        var fill = document.createElement("span");
-        fill.className = "history-stats-bar-fill";
-        if (cat.swatch) fill.setAttribute("data-stats-swatch", cat.swatch);
-        fill.style.width = (cat.share * 100).toFixed(1) + "%";
-        track.appendChild(fill);
-        if (summary.deckType !== "all") {
-          var baseline = document.createElement("span");
-          baseline.className = "history-stats-bar-baseline";
-          baseline.style.left = (cat.expectedShare * 100).toFixed(1) + "%";
-          track.appendChild(baseline);
-        }
-        row.appendChild(track);
-
-        row.addEventListener("click", function () {
-          statsCategoryId = statsCategoryId === cat.id ? null : cat.id;
-          statsExpanded = false;
-          renderStats();
-        });
-        catList.appendChild(row);
-      });
-      catSection.appendChild(catList);
-      elements.statsBody.appendChild(catSection);
-
-      var cardsSection = document.createElement("section");
-      cardsSection.className = "history-stats-section";
-      var cardsHead = document.createElement("div");
-      cardsHead.className = "history-stats-cards-head";
-      cardsHead.appendChild(textElement("h3", "history-stats-heading", t("history.stats.topCardsTitle")));
-      if (statsCategoryId && categoryById.has(statsCategoryId)) {
-        var filterWrap = document.createElement("div");
-        filterWrap.className = "history-stats-filter-tag";
-        filterWrap.appendChild(textElement("span", "", t("history.stats.filterActive", {
-          category: localized(categoryById.get(statsCategoryId), "name")
-        })));
-        var clearFilterBtn = button(t("history.stats.clearFilter"), "btn-mini");
-        clearFilterBtn.addEventListener("click", function () {
-          statsCategoryId = null;
-          statsExpanded = false;
-          renderStats();
-        });
-        filterWrap.appendChild(clearFilterBtn);
-        cardsHead.appendChild(filterWrap);
-      }
-      cardsSection.appendChild(cardsHead);
-
-      var filteredCards = statsCategoryId
-        ? summary.cards.filter(function (entry) { return entry.categoryId === statsCategoryId; })
-        : summary.cards;
-
-      if (!filteredCards.length) {
-        cardsSection.appendChild(textElement("p", "history-stats-empty", t("history.stats.noCardsInCategory")));
-      } else {
-        var topLimit = 10;
-        var visibleCards = statsExpanded ? filteredCards : filteredCards.slice(0, topLimit);
-        var cardList = document.createElement("ol");
-        cardList.className = "history-stats-cards";
-
-        visibleCards.forEach(function (entry, index) {
-          var item = document.createElement("li");
-          item.className = "history-stats-card-row";
-          item.appendChild(textElement("span", "history-stats-rank", "#" + (index + 1)));
-
-          var info = document.createElement("div");
-          info.className = "history-stats-card-info";
-          var cardTitle = (entry.sourceCard && localized(entry.sourceCard, "name")) || entry.fallbackName;
-          info.appendChild(textElement("strong", "history-stats-card-name", cardTitle));
-
-          var meta = document.createElement("span");
-          meta.className = "history-stats-card-meta";
-          var realmBorder = entry.sourceCard && entry.sourceCard.realm && entry.sourceCard.realm.border;
-          if (realmBorder) {
-            var realmDot = document.createElement("span");
-            realmDot.className = "history-stats-swatch";
-            realmDot.setAttribute("data-stats-swatch", realmBorder);
-            realmDot.setAttribute("aria-hidden", "true");
-            meta.appendChild(realmDot);
-          }
-          var badgeParts = [];
-          if (summary.deckType === "all") {
-            badgeParts.push(t("deck.name." + entry.deckType));
-          }
-          var detailCategory = entry.sourceCard && entry.sourceCard.realm
-            ? localized(entry.sourceCard.realm, "name")
-            : localized(
-              summary.deckType === "all"
-                ? statsApi.getCategoryInfo(entry.deckType, entry.subCategoryId)
-                : categoryById.get(entry.categoryId),
-              "name"
-            );
-          if (detailCategory) badgeParts.push(detailCategory);
-          if (entry.deckType === "tarot" && entry.reversedCount > 0) {
-            badgeParts.push(t("history.stats.uprightReversed", {
-              upright: entry.uprightCount,
-              reversed: entry.reversedCount
-            }));
-          }
-          meta.appendChild(textElement("span", "", badgeParts.join(" · ")));
-          info.appendChild(meta);
-          item.appendChild(info);
-
-          var side = document.createElement("div");
-          side.className = "history-stats-card-side";
-          side.appendChild(textElement("span", "history-stats-card-count", t("history.stats.countAndPct", {
-            count: entry.count,
-            pct: formatPercent(entry.share)
-          })));
-          var viewRecords = button(t("history.viewCardRecords"), "btn-mini");
-          viewRecords.setAttribute("data-view-card-records", entry.cardId);
-          viewRecords.addEventListener("click", function () {
-            var previousDeck = cardFilter ? cardFilter.previousDeck : elements.filter.value;
-            cardFilter = {
-              deckType: entry.deckType, cardId: entry.cardId, entry: entry,
-              period: summary.period, cutoffMs: summary.cutoffMs, previousDeck: previousDeck
-            };
-            setDeckFilter(entry.deckType);
-            elements.search.value = "";
-            renderList();
-            elements.cardFilter.focus();
-          });
-          side.appendChild(viewRecords);
-          if (globalThis.DivinationCardNotes && typeof globalThis.DivinationCardNotes.createButton === "function") {
-            var noteBtn = globalThis.DivinationCardNotes.createButton(entry.deckType, entry.cardId);
-            if (noteBtn) side.appendChild(noteBtn);
-          }
-          item.appendChild(side);
-          cardList.appendChild(item);
-        });
-        cardsSection.appendChild(cardList);
-
-        if (filteredCards.length > topLimit) {
-          var toggleBtn = button(
-            statsExpanded
-              ? t("history.stats.showTop", { count: topLimit })
-              : t("history.stats.showAll", { count: filteredCards.length }),
-            "btn btn-secondary history-stats-more-btn"
-          );
-          toggleBtn.addEventListener("click", function () {
-            statsExpanded = !statsExpanded;
-            renderStats();
-          });
-          cardsSection.appendChild(toggleBtn);
-        }
-      }
-      elements.statsBody.appendChild(cardsSection);
+      renderStatsBody(summary, statsCategoryId, statsExpanded);
     }
 
     function showStatsView() {
@@ -764,10 +298,10 @@
       function contains(value) {
         return value && value.toLocaleLowerCase().includes(query);
       }
-      return contains(record.question) || contains(record.reflection) || contains(displaySpreadName(record, resolveSpread)) ||
-        contains(displayDeckName(record)) || record.cards.some(function (card) {
-          return contains(displayCardName(record, card)) ||
-            contains(displayPositionName(record, card, resolveSpread));
+      return contains(record.question) || contains(record.reflection) || contains(detailUi.displaySpreadName(record, resolveSpread)) ||
+        contains(detailUi.displayDeckName(record)) || record.cards.some(function (card) {
+          return contains(detailUi.displayCardName(record, card)) ||
+            contains(detailUi.displayPositionName(record, card, resolveSpread));
         });
     }
 
@@ -781,7 +315,7 @@
       if (cardFilter) {
         var entry = cardFilter.entry;
         var label = t("history.cardFilter", {
-          card: localized(entry.sourceCard, "name") || entry.fallbackName,
+          card: detailUi.localized(entry.sourceCard, "name") || entry.fallbackName,
           deck: t("deck.name." + entry.deckType)
         });
         if (cardFilter.period !== "all") label += " · " + t("history.stats.period" + cardFilter.period);
@@ -813,11 +347,11 @@
 
         var heading = document.createElement("span");
         heading.className = "history-record-title";
-        heading.textContent = displaySpreadName(record, resolveSpread);
+        heading.textContent = detailUi.displaySpreadName(record, resolveSpread);
         var meta = document.createElement("span");
         meta.className = "history-record-meta";
-        meta.textContent = formatTime(record.createdAt) + " · " +
-          displayDeckName(record) + " · " +
+        meta.textContent = detailUi.formatTime(record.createdAt) + " · " +
+          detailUi.displayDeckName(record) + " · " +
           t("history.cards", { count: record.cards.length });
         openButton.appendChild(heading);
         if (record.question) {
@@ -836,295 +370,6 @@
         item.appendChild(openButton);
         elements.list.appendChild(item);
       });
-    }
-
-    function renderCard(record, card) {
-      var item = document.createElement("li");
-      item.className = "history-detail-card";
-      var name = document.createElement("h4");
-      name.textContent = card.positionNumber + ". " + displayPositionName(record, card, resolveSpread);
-      var cardName = document.createElement("p");
-      var orientation = card.orientation === "reversed"
-        ? t("history.orientation.reversed")
-        : t("history.orientation.upright");
-      var layer = card.layer === "major" ? t("history.layer.major") :
-        card.layer === "minor" ? t("history.layer.minor") : "";
-      var source = sourceForCard(record, card);
-      var realm = source && localized(source.realm, "name");
-      cardName.textContent = displayCardName(record, card) + " (" + card.cardNumber + ") · " + orientation + layer +
-        (realm ? " · " + realm : "");
-      item.appendChild(name);
-      item.appendChild(cardName);
-      if (globalThis.DivinationCardNotes) {
-        var note = globalThis.DivinationCardNotes.createButton(record.deckType, card.cardId);
-        if (note) item.appendChild(note);
-      }
-      return item;
-    }
-
-    function renderFreeformCard(record, card, positionNumber) {
-      var item = document.createElement("li");
-      item.className = "history-detail-card history-free-board-card-summary";
-      var name = document.createElement("h4");
-      name.textContent = t("freeBoard.drawOrder", { order: positionNumber }) +
-        " · " + displayCardName(record, card);
-      var orientation = card.orientation === "reversed"
-        ? t("history.orientation.reversed")
-        : t("history.orientation.upright");
-      var state = card.revealed
-        ? t("history.freeBoardRevealed", { orientation: orientation })
-        : t("history.freeBoardHidden");
-      var details = document.createElement("p");
-      var source = card.revealed && sourceForCard(record, card);
-      var realm = source && localized(source.realm, "name");
-      details.textContent = t("history.freeBoardCardState", {
-        card: displayCardName(record, card),
-        state: state
-      }) + (realm ? " · " + realm : "");
-      item.appendChild(name);
-      item.appendChild(details);
-      if (card.revealed && globalThis.DivinationCardNotes) {
-        var note = globalThis.DivinationCardNotes.createButton(record.deckType, card.cardId);
-        if (note) item.appendChild(note);
-      }
-      return item;
-    }
-
-    function renderFreeformBoard(record) {
-      var section = document.createElement("section");
-      section.className = "history-free-board-preview";
-      section.setAttribute("aria-label", t("history.freeBoardPreview"));
-
-      var heading = document.createElement("h3");
-      heading.textContent = t("history.freeBoardPreview");
-      section.appendChild(heading);
-
-      var stage = document.createElement("div");
-      stage.className = "history-free-board-stage";
-      stage.setAttribute("role", "list");
-
-      var layout = calculateFreeformPreviewLayout(record.cards);
-      stage.style.width = layout.stageWidth + "px";
-      stage.style.height = layout.stageHeight + "px";
-
-      record.cards.slice().sort(function (a, b) { return a.z - b.z; }).forEach(function (card) {
-        var source = currentDeck(record).filter(function (item) { return item.id === card.cardId; })[0] || card;
-        var cardElement = document.createElement("article");
-        cardElement.className = "history-free-board-card";
-        cardElement.setAttribute("role", "listitem");
-        var cardName = displayCardName(record, card);
-        var orientation = card.orientation === "reversed"
-          ? t("history.orientation.reversed")
-          : t("history.orientation.upright");
-        var stateText = card.revealed
-          ? t("history.freeBoardRevealed", { orientation: orientation })
-          : t("history.freeBoardHidden");
-        cardElement.setAttribute("aria-label", t("history.freeBoardCardState", {
-          card: cardName,
-          state: stateText
-        }));
-        cardElement.style.left = (layout.padding + (card.x - layout.minX) * layout.positionScale) + "px";
-        cardElement.style.top = (layout.padding + (card.y - layout.minY) * layout.positionScale) + "px";
-        cardElement.style.width = (layout.cardWidth * layout.cardScale) + "px";
-        cardElement.style.height = (layout.cardHeight * layout.cardScale) + "px";
-        cardElement.style.zIndex = String(card.z);
-        cardElement.style.transform = "rotate(" + card.boardRotation + "deg)";
-
-        var inner = document.createElement("div");
-        inner.className = "history-free-board-card-inner" +
-          (card.orientation === "reversed" ? " is-reversed" : "");
-        if (card.revealed) {
-          if (source.image) {
-            var image = document.createElement("img");
-            image.src = source.image;
-            image.alt = cardName;
-            inner.appendChild(image);
-          }
-          inner.appendChild(textElement("span", "history-free-board-card-name", cardName));
-          inner.appendChild(textElement("span", "history-free-board-card-state", stateText));
-        } else {
-          inner.appendChild(textElement("span", "history-free-board-card-back", t("history.freeBoardHidden")));
-        }
-        cardElement.appendChild(inner);
-        stage.appendChild(cardElement);
-      });
-      section.appendChild(stage);
-      return section;
-    }
-
-    function textElement(tagName, className, value) {
-      var element = document.createElement(tagName);
-      element.className = className;
-      element.textContent = value;
-      return element;
-    }
-
-    function renderActualSpreadCard(record, card, spread, boardStacking) {
-      var position = spread.positions[card.slotIndex];
-      var posNumber = position && position.number ? position.number : card.positionNumber;
-      var posName = displayPositionName(record, card, resolveSpread);
-      var cardName = displayCardName(record, card);
-      var orientationLabel = card.orientation === "reversed"
-        ? t("history.orientation.reversed")
-        : t("history.orientation.upright");
-      var cardStacking = Boolean(boardStacking && card.layer);
-      var sourceCard = sourceForCard(record, card);
-      var interpretation = getCardInterpretation(record, card, sourceCard);
-
-      var cardEl = document.createElement("div");
-      cardEl.className = "spread-card revealed history-spread-card" +
-        (cardStacking ? " overview-stack-card stack-layer-" + card.layer : "");
-      cardEl.setAttribute("role", "listitem");
-      cardEl.setAttribute("data-slot-index", String(card.slotIndex));
-      if (cardStacking) cardEl.setAttribute("data-layer", card.layer);
-      var realm = sourceCard && sourceCard.realm;
-      if (realm) cardEl.setAttribute("data-lxxxi-border", realm.border);
-      var realmLabel = localized(realm, "name");
-      cardEl.style.gridColumn = position.column + " / span " + (position.columnSpan || 1);
-      cardEl.style.gridRow = position.row + " / span " + (position.rowSpan || 1);
-      cardEl.style.setProperty(
-        "--position-offset-x",
-        (cardStacking ? (card.layer === "major" ? -8 : 8) : (position.offsetX || 0)) + "%"
-      );
-      cardEl.style.setProperty(
-        "--position-offset-y",
-        (cardStacking ? (card.layer === "major" ? -10 : 12) : (position.offsetY || 0)) + "%"
-      );
-      cardEl.style.setProperty("--position-rotation", (position.rotation || 0) + "deg");
-      cardEl.style.zIndex = String(posNumber + (cardStacking && card.layer === "minor" ? 100 : 0));
-
-      var flipButton = document.createElement("button");
-      flipButton.className = "spread-card-flip";
-      flipButton.type = "button";
-
-      var inner = document.createElement("div");
-      inner.className = "spread-card-inner";
-
-      var back = document.createElement("div");
-      back.className = "spread-card-face spread-card-back" +
-        (record.deckType === "mystagogus" ? " spread-card-back-m" : "") +
-        (record.deckType === "lxxxi" ? " spread-card-back-lxxxi" : "");
-      var meaningPanel = document.createElement("div");
-      meaningPanel.className = "spread-card-meaning";
-      meaningPanel.appendChild(
-        textElement("span", "spread-card-meaning-kicker", posNumber + ". " + posName + " · " + (realmLabel || t("app.meaningTitle")))
-      );
-      meaningPanel.appendChild(textElement("strong", "spread-card-meaning-name", cardName));
-      if (interpretation.keywords.length) {
-        meaningPanel.appendChild(
-          textElement("span", "spread-card-meaning-keywords", interpretation.keywords.join(" · "))
-        );
-      }
-      meaningPanel.appendChild(textElement("span", "spread-card-meaning-text", interpretation.meaning));
-      back.appendChild(meaningPanel);
-
-      var front = document.createElement("div");
-      front.className = "spread-card-face spread-card-front" +
-        (card.orientation === "reversed" ? " reversed" : "");
-      if (sourceCard && sourceCard.image) {
-        var faceImg = document.createElement("img");
-        faceImg.className = "card-image" +
-          (card.orientation === "reversed" ? " reversed" : "") +
-          (record.deckType === "mystagogus" ? " card-image-m" : "") +
-          (record.deckType === "lxxxi" ? " card-image-lxxxi" : "");
-        faceImg.src = sourceCard.image;
-        faceImg.alt = cardName;
-        faceImg.loading = "lazy";
-        faceImg.decoding = "async";
-        front.appendChild(faceImg);
-      }
-      var posBadge = textElement("span", "history-spread-pos-badge", String(posNumber));
-      posBadge.setAttribute("title", posNumber + ". " + posName);
-      front.appendChild(posBadge);
-
-      var caption = document.createElement("div");
-      caption.className = "spread-card-caption";
-      if (cardStacking) {
-        caption.appendChild(
-          textElement(
-            "span",
-            "stack-layer-caption",
-            card.layer === "major" ? t("app.layerMajorCaption") : t("app.layerMinorCaption")
-          )
-        );
-      }
-      caption.appendChild(textElement("span", "name", cardName));
-      caption.appendChild(textElement("span", "ori " + card.orientation, orientationLabel));
-      front.appendChild(caption);
-
-      inner.appendChild(back);
-      inner.appendChild(front);
-      flipButton.appendChild(inner);
-      cardEl.appendChild(flipButton);
-      var note = globalThis.DivinationCardNotes && globalThis.DivinationCardNotes.createButton(record.deckType, card.cardId);
-      if (note) {
-        note.hidden = true;
-        cardEl.appendChild(note);
-      }
-
-      function syncFlipAria() {
-        var meaningVisible = cardEl.classList.contains("meaning-visible");
-        if (note) note.hidden = !meaningVisible;
-        var layerLabel = cardStacking
-          ? " · " + (card.layer === "major" ? t("app.layerMajorBase") : t("app.layerMinorTop"))
-          : "";
-        flipButton.setAttribute(
-          "aria-label",
-          t(meaningVisible ? "app.meaningAria" : "app.revealedAria", {
-            number: posNumber,
-            position: posName,
-            layer: layerLabel,
-            card: cardName,
-            orientation: orientationLabel
-          }) + (realmLabel ? " · " + realmLabel : "")
-        );
-        flipButton.setAttribute("aria-pressed", String(meaningVisible));
-      }
-
-      flipButton.addEventListener("click", function () {
-        cardEl.classList.toggle("meaning-visible");
-        syncFlipAria();
-      });
-      syncFlipAria();
-      return cardEl;
-    }
-
-    function renderActualSpreadBoard(record, spread) {
-      var section = document.createElement("section");
-      section.className = "history-actual-layout";
-      section.setAttribute("aria-label", t("history.actualLayoutAria"));
-
-      var hint = textElement("p", "history-actual-layout-hint", t("history.actualLayoutHint"));
-      section.appendChild(hint);
-
-      var boardStacking = record.overviewMethod === "stacked" || record.cards.some(function (card) {
-        return Boolean(card.layer);
-      });
-      var boardScroll = document.createElement("div");
-      boardScroll.className = "spread-board-scroll history-spread-board-scroll" +
-        (spread.isCustom ? " custom-spread-board" : "");
-
-      var grid = document.createElement("div");
-      grid.className = "spread-grid history-spread-grid" +
-        (boardStacking ? " overview-stacking" : "") +
-        (spread.isCustom ? " custom-spread-layout" : "");
-      grid.setAttribute("role", "list");
-      grid.style.setProperty("--spread-columns", String(spread.columns));
-      grid.style.setProperty("--spread-rows", String(spread.rows));
-      grid.style.setProperty("--spread-min-width", Math.max(280, spread.columns * 76) + "px");
-
-      var orderedCards = record.cards.slice().sort(function (a, b) {
-        if (a.slotIndex !== b.slotIndex) return a.slotIndex - b.slotIndex;
-        if (a.layer === b.layer) return 0;
-        return a.layer === "major" ? -1 : 1;
-      });
-      orderedCards.forEach(function (card) {
-        grid.appendChild(renderActualSpreadCard(record, card, spread, boardStacking));
-      });
-
-      boardScroll.appendChild(grid);
-      section.appendChild(boardScroll);
-      return section;
     }
 
     function renderNotes() {
@@ -1185,94 +430,7 @@
       elements.detail.hidden = false;
       elements.back.hidden = false;
       elements.deleteButton.hidden = false;
-      elements.detailTitle.textContent = record.layoutMode === "freeform"
-        ? t("history.freeBoardDetail")
-        : displaySpreadName(record, resolveSpread);
-      elements.detailBody.replaceChildren();
-
-      var definitions = document.createElement("dl");
-      definitions.className = "history-definitions";
-      definitions.appendChild(createDefinition(t("history.field.time"), formatTime(record.createdAt)));
-      definitions.appendChild(createDefinition(t("history.field.deck"), displayDeckName(record)));
-      definitions.appendChild(createDefinition(t("history.field.cards"), String(record.cards.length)));
-      elements.detailBody.appendChild(definitions);
-
-      if (record.layoutMode === "freeform") {
-        var freeBoardHeading = document.createElement("h3");
-        freeBoardHeading.textContent = t("history.completePositions");
-        var freeBoardCards = document.createElement("ol");
-        freeBoardCards.className = "history-detail-cards";
-        record.cards.slice().sort(function (a, b) { return a.drawOrder - b.drawOrder; }).forEach(function (card, index) {
-          freeBoardCards.appendChild(renderFreeformCard(record, card, index + 1));
-        });
-        elements.detailBody.appendChild(freeBoardHeading);
-        elements.detailBody.appendChild(freeBoardCards);
-        elements.back.focus();
-        return;
-      }
-
-      var spread = currentSpread(record, resolveSpread);
-      var positionsHeader = document.createElement("div");
-      positionsHeader.className = "history-positions-head";
-      var cardsHeading = document.createElement("h3");
-      cardsHeading.textContent = t("history.completePositions");
-      positionsHeader.appendChild(cardsHeading);
-
-      var openInAiLink = document.createElement("a");
-      openInAiLink.className = "btn btn-secondary btn-mini history-open-ai-link";
-      openInAiLink.href = "ai.html?readingId=" + encodeURIComponent(record.id);
-      openInAiLink.style.textDecoration = "none";
-      openInAiLink.textContent = t("history.openInAi");
-      positionsHeader.appendChild(openInAiLink);
-
-      var actualLayoutSection = null;
-      if (canRenderActualSpread(record, spread)) {
-        var actualLayoutBtn = button(
-          t(actualLayoutOpen ? "history.hideActualLayout" : "history.actualLayout"),
-          "btn btn-secondary btn-mini history-actual-layout-btn" + (actualLayoutOpen ? " is-active" : "")
-        );
-        actualLayoutBtn.setAttribute("aria-expanded", String(actualLayoutOpen));
-        actualLayoutSection = renderActualSpreadBoard(record, spread);
-        actualLayoutSection.hidden = !actualLayoutOpen;
-        actualLayoutBtn.addEventListener("click", function () {
-          actualLayoutOpen = !actualLayoutOpen;
-          actualLayoutSection.hidden = !actualLayoutOpen;
-          actualLayoutBtn.classList.toggle("is-active", actualLayoutOpen);
-          actualLayoutBtn.setAttribute("aria-expanded", String(actualLayoutOpen));
-          actualLayoutBtn.textContent = t(
-            actualLayoutOpen ? "history.hideActualLayout" : "history.actualLayout"
-          );
-          var boardScroll = actualLayoutSection.querySelector(".spread-board-scroll");
-          if (actualLayoutOpen && boardScroll && typeof requestAnimationFrame === "function") {
-            requestAnimationFrame(function () {
-              boardScroll.scrollLeft = Math.max(
-                0,
-                (boardScroll.scrollWidth - boardScroll.clientWidth) / 2
-              );
-            });
-          }
-        });
-        positionsHeader.appendChild(actualLayoutBtn);
-      }
-      var cards = document.createElement("ol");
-      cards.className = "history-detail-cards";
-      record.cards.forEach(function (card) {
-        cards.appendChild(renderCard(record, card));
-      });
-      elements.detailBody.appendChild(positionsHeader);
-      if (actualLayoutSection) {
-        elements.detailBody.appendChild(actualLayoutSection);
-        var activeScroll = actualLayoutSection.querySelector(".spread-board-scroll");
-        if (actualLayoutOpen && activeScroll && typeof requestAnimationFrame === "function") {
-          requestAnimationFrame(function () {
-            activeScroll.scrollLeft = Math.max(
-              0,
-              (activeScroll.scrollWidth - activeScroll.clientWidth) / 2
-            );
-          });
-        }
-      }
-      elements.detailBody.appendChild(cards);
+      renderDetail(record, actualLayoutOpen);
       elements.back.focus();
     }
 
@@ -1519,7 +677,7 @@
     }
 
     function openImage(record, freeCardWidth) {
-      var model = imageModel(record, resolveSpread);
+      var model = detailUi.imageModel(record, resolveSpread);
       model.freeCardWidth = freeCardWidth;
       globalThis.DivinationReadingImageUi.open(model, record.createdAt);
     }
@@ -1554,7 +712,7 @@
     function exportMarkdown(records, status) {
       if (!records.length) return;
       try {
-        var content = formatMarkdown(records, resolveSpread);
+        var content = detailUi.formatMarkdown(records, resolveSpread);
         var stamp = records.length === 1 ? records[0].createdAt : new Date().toISOString();
         var fileName = (records.length === 1 ? "reading-" : "readings-") +
           new Date(stamp).toISOString().replace(/[:.]/g, "-") + ".md";
@@ -1784,11 +942,11 @@
 
   return {
     init: init,
-    formatMarkdown: formatMarkdown,
-    imageModel: imageModel,
+    formatMarkdown: detailUi.formatMarkdown,
+    imageModel: detailUi.imageModel,
     createSerialTaskQueue: createSerialTaskQueue,
-    calculateFreeformPreviewLayout: calculateFreeformPreviewLayout,
-    canRenderActualSpread: canRenderActualSpread,
+    calculateFreeformPreviewLayout: detailUi.calculateFreeformPreviewLayout,
+    canRenderActualSpread: detailUi.canRenderActualSpread,
     handleBack: function () {
       return activeController ? activeController.handleBack() : false;
     }

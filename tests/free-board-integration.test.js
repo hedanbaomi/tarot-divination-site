@@ -97,6 +97,7 @@ test("overview method is visible only for the preset Tarot overview spread", fun
 
 test("freeform history uses the general queued save API and DOM-only detail rendering", function () {
   var history = read("js/history-ui.js");
+  var detail = read("js/history-detail-ui.js");
   var records = require("../js/history-records.js");
   var record = records.buildFreeformRecord({
     deckType: "tarot",
@@ -123,11 +124,11 @@ test("freeform history uses the general queued save API and DOM-only detail rend
   assert.equal(record.layoutMode, "freeform");
   assert.match(history, /function saveRecord\(record, saveOptions\)/);
   assert.match(history, /saveRecord: saveRecord/);
-  assert.match(history, /record\.layoutMode === "freeform"/);
-  assert.match(history, /renderFreeformBoard\(record\)/);
-  assert.match(history, /style\.transform = "rotate\("/);
-  assert.match(history, /textContent/);
-  assert.doesNotMatch(history, /\binnerHTML\b/);
+  assert.match(detail, /record\.layoutMode === "freeform"/);
+  assert.match(detail, /renderFreeformBoard\(record\)/);
+  assert.match(detail, /style\.transform = "rotate\("/);
+  assert.match(detail, /textContent/);
+  assert.doesNotMatch(history + detail, /\binnerHTML\b/);
 });
 
 test("both locales contain the Free Board surface keys", function () {

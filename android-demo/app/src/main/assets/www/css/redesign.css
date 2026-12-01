@@ -614,11 +614,6 @@ html.ui2 .spread-head h2 {
   letter-spacing: 0.01em;
   color: var(--text-primary);
 }
-html.ui2 .section-heading .section-sub {
-  margin-top: 10px;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
 html.ui2 .ritual {
   display: block;
 }
@@ -881,16 +876,13 @@ html.ui2 .slot-draw-rule {
 }
 html.ui2 .spread-actions {
   display: flex;
-  justify-content: flex-start;
   gap: 10px;
   margin-top: 26px;
   padding-top: 26px;
   border-top: 1px solid var(--line-soft);
 }
 html.ui2 .spread-actions .btn {
-  flex: 0 0 auto;
   max-width: none;
-  min-width: 172px;
 }
 html.ui2 .spread-hint {
   margin-top: 14px;
@@ -1158,10 +1150,6 @@ html.ui2 .position-guide summary {
 html.ui2 .position-guide summary::marker {
   color: var(--text-muted);
 }
-html.ui2 .position-guide ol {
-  padding: 0 2px 32px;
-  gap: 14px 32px;
-}
 html.ui2 .position-guide li {
   font-size: 14px;
   line-height: 1.65;
@@ -1232,9 +1220,6 @@ html.ui2 .footer .attribution-rights {
   color: var(--text-muted);
   font-size: 12px;
 }
-html.ui2 .footer .attribution-quareia {
-  margin: 0 0 16px;
-}
 html.ui2 .footer .attribution-quareia a,
 html.ui2 .footer a {
   display: inline-flex;
@@ -1250,7 +1235,6 @@ html.ui2 .footer a:hover {
 }
 html.ui2 .footer .attribution-quote {
   max-width: none;
-  margin: 0 0 10px;
   padding-left: 16px;
   border-left: 1px solid var(--accent-border);
   font-family: var(--font-display);
@@ -1263,13 +1247,9 @@ html.ui2 .footer .attribution-quote cite {
   display: block;
   margin-top: 6px;
   font-family: var(--font-body);
-  font-size: 12px;
-  letter-spacing: 0.06em;
   color: var(--accent);
 }
 html.ui2 .footer .attribution-quote-zh {
-  font-size: 12px;
-  line-height: 1.7;
   color: var(--text-muted);
   opacity: 1;
 }
@@ -1419,28 +1399,12 @@ html.ui2 .custom-spread-window-btn[aria-pressed="true"] {
   color: var(--accent-light);
   background: rgba(var(--accent-rgb), 0.08);
 }
-html.ui2 .themed-select-menu,
-html.ui2 .themed-select-option {
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--text-primary);
-}
-html.ui2 .themed-select-option:hover,
-html.ui2 .themed-select-option.is-selected {
-  background: rgba(var(--accent-rgb), 0.1);
-  color: var(--accent-light);
-}
 
 /* ---------- 13. Free board (secondary mode) ---------- */
 html.ui2 .free-board-toolbar .btn {
   min-height: 38px;
   padding: 8px 14px;
   font-size: 14px;
-}
-html.ui2 .free-board-viewport {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.015);
 }
 html.ui2 .free-board-hint,
 html.ui2 .free-board-status,
@@ -1585,7 +1549,6 @@ html.ui2 .table-stage {
   --ring-rx: 320px;
   --ring-ry: 240px;
   position: relative;
-  display: grid;
   place-items: center;
   min-height: 600px;
   margin-top: 4px;
@@ -1636,14 +1599,9 @@ html.ui2 .table-center .spread-board-scroll {
   /* 7 列牌阵在 390px 上宽 550px：保留横向滚动，两端牌位才够得着 */
   /* 上下留 8px：删除牌的 × 徽标才不会被这个滚动容器裁掉 */
   padding: 10px 8px 2px;
-  margin: -10px -8px -2px;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-}
-html.ui2 .table-center .spread-grid {
-  justify-content: center;
-  margin: 0 auto;
 }
 
 /* the deck: a ring of cards around the spread */
@@ -1664,7 +1622,6 @@ html.ui2 .deck-ring .deck-card,
 html.ui2 .table-stage .deck-card {
   position: absolute;
   left: 50%;
-  top: 50%;
   width: var(--ring-card-w, 64px);
   height: calc(var(--ring-card-w, 64px) * 1.5);
   margin: 0;
@@ -1683,13 +1640,7 @@ html.ui2 .deck-ring .deck-card::after {
 }
 html.ui2 .deck-ring .deck-card:not(.disabled):hover,
 html.ui2 .deck-ring .deck-card:not(.disabled):focus-visible {
-  translate: 0 -10px;
   z-index: 9999 !important;
-  border-color: var(--accent);
-  box-shadow:
-    0 18px 30px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 3px rgba(8, 7, 11, 0.7),
-    inset 0 0 0 4px rgba(var(--accent-rgb), 0.28);
 }
 html.ui2 .deck-ring .deck-card:not(.disabled):hover::after,
 html.ui2 .deck-ring .deck-card:not(.disabled):focus-visible::after {
@@ -1723,12 +1674,6 @@ html.ui2 .table-area .spread-hint {
     min-height: 460px;
     --ring-card-w: 50px;
   }
-  html.ui2 .table-center {
-    padding: 16px 14px 18px;
-  }
-  html.ui2 .table-center .spread-name {
-    font-size: 14px;
-  }
   html.ui2 .table-area .deck-cta,
   html.ui2 .table-area .spread-hint {
     text-align: center;
@@ -1749,7 +1694,6 @@ html.ui2 .table-center .spread-slot {
   width: 116px;
 }
 html.ui2 .table-stage::before {
-  content: "";
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1827,8 +1771,6 @@ html.ui2 .position-guide li {
 
 /* ---------- 16. Top-down table: tilt + drag ---------- */
 html.ui2 .table-stage {
-  perspective: 1500px;
-  perspective-origin: 50% 46%;
   cursor: grab;
   touch-action: pan-y;
 }
@@ -1837,17 +1779,13 @@ html.ui2 .table-stage.is-dragging {
 }
 html.ui2 .table-plane {
   position: relative;
-  display: grid;
   place-items: center;
-  width: 100%;
-  transform: rotateX(32deg) translateZ(0);
   transform-style: preserve-3d;
 }
 html.ui2 .table-stage::before {
   content: none;
 }
 html.ui2 .table-plane::before {
-  content: "";
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1865,13 +1803,6 @@ html.ui2 .table-stage.is-dragging .deck-ring .deck-card {
   cursor: grabbing;
 }
 @media (max-width: 860px) {
-  html.ui2 .table-stage {
-    perspective: 1100px;
-    perspective-origin: 50% 44%;
-  }
-  html.ui2 .table-plane {
-    transform: rotateX(26deg) translateZ(0);
-  }
   html.ui2 .table-plane::before {
     content: none;
   }
@@ -1930,7 +1861,6 @@ html.ui2 .table-stage {
 }
 html.ui2 .table-plane {
   flex: 1 1 auto;
-  transform: rotateX(46deg) translateZ(0);
 }
 html.ui2 .table-stage .spread-head {
   position: relative;
@@ -1959,9 +1889,7 @@ html.ui2 .table-stage .spread-head .phase-label:empty {
 html.ui2 .spread-settings-btn {
   display: inline-flex;
   align-items: center;
-  height: 26px;
   margin-left: 4px;
-  padding: 0 9px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: transparent;
@@ -2033,18 +1961,12 @@ html.ui2 .spread-popover .custom-spread-launch {
   margin-top: 12px;
 }
 @media (max-width: 860px) {
-  html.ui2 .table-plane {
-    transform: rotateX(42deg) translateZ(0);
-  }
   html.ui2 .table-stage .spread-head .spread-name {
     font-size: 14px;
   }
 }
 
 /* ---------- 18. Upper-half fan crowning the spread ---------- */
-html.ui2 .table-stage {
-  perspective-origin: 50% 70%;
-}
 html.ui2 .table-plane {
   display: grid;
   justify-items: center;
@@ -2059,9 +1981,6 @@ html.ui2 .table-stage .deck-card {
   top: var(--ring-cy, 50%);
 }
 @media (max-width: 860px) {
-  html.ui2 .table-stage {
-    perspective-origin: 50% 68%;
-  }
   html.ui2 .table-plane {
     padding-bottom: 18px;
   }
@@ -2069,34 +1988,24 @@ html.ui2 .table-stage .deck-card {
 
 /* flatter projection reads as a table seen from above */
 html.ui2 .table-stage {
-  perspective: 2600px;
   perspective-origin: 50% 58%;
-}
-html.ui2 .table-plane {
-  transform: rotateX(34deg) translateZ(0);
 }
 @media (max-width: 860px) {
   html.ui2 .table-stage {
     perspective: 1600px;
     perspective-origin: 50% 56%;
   }
-  html.ui2 .table-plane {
-    transform: rotateX(30deg) translateZ(0);
-  }
 }
 
 @media (max-width: 860px) {
   html.ui2 .table-stage .spread-head {
     flex-direction: row;
-    flex-wrap: nowrap;
     gap: 8px;
   }
   html.ui2 .table-stage .spread-head .card-count {
     font-size: 12px;
   }
   html.ui2 .spread-settings-btn {
-    height: 26px;
-    padding: 0 9px;
     font-size: 12px;
   }
 }
@@ -2119,12 +2028,6 @@ html.ui2 .deck-ring .deck-card {
 html.ui2 .deck-ring .deck-card:not(.disabled):hover,
 html.ui2 .deck-ring .deck-card:not(.disabled):focus-visible {
   translate: none;
-  border-color: var(--accent);
-  filter: brightness(1.22);
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 3px rgba(8, 7, 11, 0.7),
-    inset 0 0 0 4px rgba(var(--accent-rgb), 0.45);
 }
 html.ui2 .deck-card.is-flying {
   transition: none;
@@ -2190,8 +2093,6 @@ html.ui2 .deck-ring .deck-card:focus-visible {
     inset 0 0 0 1px rgba(var(--accent-rgb), 0.30),
     0 0 0 1px rgba(var(--accent-rgb), 0.18) !important;
 }
-
-
 
 /* a card is only shown once the fan has actually placed it */
 html.ui2 .deck-ring .deck-card {
@@ -2288,7 +2189,6 @@ html.ui2 .footer .footer-quote .attribution-quote {
 }
 html.ui2 .footer .footer-quote .attribution-quote p {
   font-family: var(--font-display);
-  font-size: 17px;
   line-height: 1.9;
   color: var(--text-primary);
 }
@@ -2303,7 +2203,6 @@ html.ui2 .footer .footer-quote cite {
 html.ui2 .footer .footer-quote .attribution-quote-zh {
   margin: 0;
   padding-top: 4px;
-  font-size: 12px;
   line-height: 1.95;
   color: var(--text-muted);
 }
@@ -2339,8 +2238,6 @@ html.ui2 .footer .footer-foot .footer-heading {
 }
 html.ui2 .footer .footer-foot .attribution-privacy {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.9;
   color: var(--text-muted);
 }
 @media (max-width: 860px) {
@@ -2352,10 +2249,6 @@ html.ui2 .footer .footer-foot .attribution-privacy {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
-}
-
-html.ui2 .footer .footer-foot .attribution-privacy {
-  max-width: 86ch;
 }
 
 html.ui2 .footer .footer-foot .attribution-privacy {
@@ -2422,7 +2315,6 @@ html.ui2 .settings-panel {
   position: fixed;
   z-index: 80;
   top: 84px;
-  left: 50%;
   width: min(600px, calc(100vw - 32px));
   max-height: min(76vh, 700px);
   overflow-y: auto;
@@ -2609,8 +2501,6 @@ html.ui2 .seg-thumb {
   width: 0;
   height: 30px;
   border-radius: 999px;
-  background: rgba(var(--accent-rgb), 0.16);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.42);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -2632,7 +2522,6 @@ html.ui2 .seg-btn {
   border: 0;
   border-radius: 999px;
   background: none;
-  color: var(--text-secondary);
   font-family: var(--font-body);
   font-size: 12px;
   line-height: 1;
@@ -2648,22 +2537,6 @@ html.ui2 .seg-btn.is-on { color: var(--accent-light); }
 html.ui2 .seg-btn:focus-visible {
   outline: 2px solid rgba(var(--accent-rgb), 0.7);
   outline-offset: 2px;
-}
-
-html.ui2 .seg.is-single {
-  border-color: transparent;
-  background: none;
-  padding: 0;
-  height: 30px;
-}
-html.ui2 .seg.is-single .seg-thumb { display: none; }
-html.ui2 .seg.is-single .seg-btn {
-  flex: 0 1 auto;
-  justify-content: flex-start;
-  padding: 0;
-  color: var(--text-secondary);
-  font-size: 14px;
-  cursor: default;
 }
 
 html.ui2 .seg.is-scroll {
@@ -2776,7 +2649,6 @@ html.ui2 .spread-actions .btn { flex: 0 0 auto; min-width: 232px; }
   }
   html.ui2 .seg-thumb { transition: transform 0.24s ease, width 0.2s ease; }
 }
-
 
 /* ==========================================================================
    §22  the free board (freeform layout)
@@ -2920,11 +2792,6 @@ html.ui2 #freeBoardResetViewBtn {
   display: none !important;
 }
 
-html.ui2 .free-board-card.is-rotating {
-  outline: 1px solid var(--accent);
-  outline-offset: 3px;
-}
-
 html.ui2 .deck-card-free {
   cursor: grab;
 }
@@ -3045,7 +2912,6 @@ html.ui2 .free-table-card .card-image {
 
 html.ui2 .free-table-card .spread-card-caption {
   font-size: 10px;
-  padding: 6px 8px;
 }
 
 @media (max-width: 640px) {
@@ -3148,7 +3014,7 @@ html.ui2 .spread-card-meaning { display: none !important; }
 html.ui2 .spread-card.revealed.meaning-visible {
   transform: translate(var(--position-offset-x, 0), var(--position-offset-y, 0))
     rotate(var(--position-rotation, 0deg));
-  z-index: 500 !important;
+  z-index: var(--layer-expanded-card) !important;
   outline: 1px solid rgba(var(--accent-rgb), 0.55);
   outline-offset: 3px;
 }

@@ -8,6 +8,7 @@ var test = require("node:test");
 var root = path.join(__dirname, "..");
 var html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 var app = fs.readFileSync(path.join(root, "js", "app.js"), "utf8");
+var historyDetailUi = fs.readFileSync(path.join(root, "js", "history-detail-ui.js"), "utf8");
 var historyUi = fs.readFileSync(path.join(root, "js", "history-ui.js"), "utf8");
 var i18nSource = fs.readFileSync(path.join(root, "js", "i18n.js"), "utf8");
 var i18n = require("../js/i18n.js");
@@ -48,7 +49,7 @@ test("runtime surfaces rerender on locale changes without resetting the reading"
   assert.match(app, /localizedCardName\(card\)/);
   assert.match(app, /localizedPositionMeaning\(position\)/);
   assert.match(historyUi, /refreshLanguage: refreshLanguage/);
-  assert.match(historyUi, /displayCardName\(record, card\)/);
+  assert.match(historyDetailUi, /displayCardName\(record, card\)/);
   assert.match(historyUi, /setTranslatedStatus/);
   assert.match(historyUi, /refreshStatus\(elements\.saveStatus\)/);
   assert.match(historyUi, /refreshStatus\(elements\.actionStatus\)/);

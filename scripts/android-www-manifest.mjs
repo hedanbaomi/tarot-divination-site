@@ -22,12 +22,12 @@ const styles = [
   'lxxxi-realms', 'reading-image', 'redesign', 'styles',
 ];
 const scripts = [
-  'ai-chat-store', 'ai-context', 'ai-persona', 'ai-providers', 'ai-skills', 'ai-telemetry', 'ai-ui',
+  'ai-chat-store', 'ai-context', 'ai-message-ui', 'ai-persona', 'ai-providers', 'ai-settings-ui', 'ai-skills', 'ai-telemetry', 'ai-ui',
   'announcements', 'app', 'card-notes-store', 'card-notes', 'celestial-sky', 'classic/app',
   'classic/celestial-sky', 'classic/messages', 'custom-selects', 'custom-spread-ui', 'custom-spreads',
   'deck-ring', 'deck-shuffle', 'dialogs', 'free-board-draft', 'free-board-model', 'free-board-ui',
-  'full-backup', 'full-backup-ui', 'history-markdown', 'history-records', 'history-stats',
-  'history-store', 'history-ui', 'i18n-data-en', 'i18n', 'lxxxi-data', 'mystagogus-data',
+  'full-backup', 'full-backup-ui', 'history-detail-ui', 'history-markdown', 'history-records', 'history-stats',
+  'history-stats-ui', 'history-store', 'history-ui', 'i18n-data-en', 'i18n', 'lxxxi-data', 'mystagogus-data',
   'native-file-export', 'page-version', 'platform', 'reading-image', 'reading-image-ui', 'segmented',
   'shuffle-gesture', 'spread-settings', 'spreads', 'tarot-data', 'theme',
 ];

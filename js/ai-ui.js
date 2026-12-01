@@ -1,6 +1,14 @@
 (function (global) {
   "use strict";
 
+  var settingsModule = typeof module !== "undefined" && module.exports
+    ? require("./ai-settings-ui.js")
+    : global.DivinationAiSettingsUi;
+  var messageModule = typeof module !== "undefined" && module.exports
+    ? require("./ai-message-ui.js")
+    : global.DivinationAiMessageUi;
+  var hasPrecedingUserTurn = messageModule.hasPrecedingUserTurn;
+
   function tr(key, vars, fallbackZh, fallbackEn) {
     var i18n = global.DivinationI18n;
     if (i18n && typeof i18n.t === "function") {
@@ -26,262 +34,6 @@
 
   function currentLocale() {
     return isEnglishLocale() ? "en" : "zh-CN";
-  }
-
-  function isSafeExternalUrl(rawUrl) {
-    try {
-      var parsed = new URL(rawUrl);
-      return parsed.protocol === "https:" || parsed.protocol === "http:";
-    } catch (_err) {
-      return false;
-    }
-  }
-
-  function appendInlineMarkdown(parent, text) {
-    var doc = parent.ownerDocument || document;
-    var source = typeof text === "string" ? text : "";
-    var pattern = /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\))/g;
-    var lastIndex = 0;
-    var match;
-
-    while ((match = pattern.exec(source)) !== null) {
-      if (match.index > lastIndex) {
-        parent.appendChild(doc.createTextNode(source.slice(lastIndex, match.index)));
-      }
-      var token = match[0];
-      if (token.charAt(0) === "`") {
-        var codeEl = doc.createElement("code");
-        codeEl.textContent = token.slice(1, -1);
-        parent.appendChild(codeEl);
-      } else if (token.slice(0, 2) === "**" || token.slice(0, 2) === "__") {
-        var strongEl = doc.createElement("strong");
-        appendInlineMarkdown(strongEl, token.slice(2, -2));
-        parent.appendChild(strongEl);
-      } else if (token.slice(0, 2) === "~~") {
-        var delEl = doc.createElement("del");
-        appendInlineMarkdown(delEl, token.slice(2, -2));
-        parent.appendChild(delEl);
-      } else if (token.charAt(0) === "*") {
-        var emEl = doc.createElement("em");
-        appendInlineMarkdown(emEl, token.slice(1, -1));
-        parent.appendChild(emEl);
-      } else if (token.charAt(0) === "[") {
-        var sepIdx = token.indexOf("](");
-        var label = token.slice(1, sepIdx);
-        var href = token.slice(sepIdx + 2, -1).trim();
-        if (isSafeExternalUrl(href)) {
-          var link = doc.createElement("a");
-          link.href = href;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          appendInlineMarkdown(link, label);
-          parent.appendChild(link);
-        } else {
-          parent.appendChild(doc.createTextNode(token));
-        }
-      } else {
-        parent.appendChild(doc.createTextNode(token));
-      }
-      lastIndex = pattern.lastIndex;
-    }
-
-    if (lastIndex < source.length) {
-      parent.appendChild(doc.createTextNode(source.slice(lastIndex)));
-    }
-  }
-
-  function isTableSeparatorLine(line) {
-    return /^\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?$/.test(line.trim());
-  }
-
-  function splitTableRow(line) {
-    var trimmed = line.trim();
-    if (trimmed.charAt(0) === "|") trimmed = trimmed.slice(1);
-    if (trimmed.charAt(trimmed.length - 1) === "|") trimmed = trimmed.slice(0, -1);
-    return trimmed.split("|").map(function (cell) {
-      return cell.trim();
-    });
-  }
-
-  function renderMarkdownInto(container, markdownText, depth) {
-    if (!container) return;
-    var curDepth = typeof depth === "number" ? depth : 0;
-    var doc = container.ownerDocument || document;
-    var frag = doc.createDocumentFragment();
-    var lines = String(markdownText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
-    var i = 0;
-
-    while (i < lines.length) {
-      var line = lines[i];
-      var trimmed = line.trim();
-
-      if (!trimmed) {
-        i += 1;
-        continue;
-      }
-
-      // Fenced code block
-      if (trimmed.indexOf("```") === 0) {
-        var codeLines = [];
-        i += 1;
-        while (i < lines.length && lines[i].trim().indexOf("```") !== 0) {
-          codeLines.push(lines[i]);
-          i += 1;
-        }
-        if (i < lines.length) i += 1;
-        var pre = doc.createElement("pre");
-        var code = doc.createElement("code");
-        code.textContent = codeLines.join("\n");
-        pre.appendChild(code);
-        frag.appendChild(pre);
-        continue;
-      }
-
-      // Horizontal rule
-      if (/^([-*_])\s*\1\s*\1[\s\-*_]*$/.test(trimmed)) {
-        frag.appendChild(doc.createElement("hr"));
-        i += 1;
-        continue;
-      }
-
-      // Heading (# to ####)
-      var headingMatch = /^(#{1,4})\s+(.*)$/.exec(trimmed);
-      if (headingMatch) {
-        var level = headingMatch[1].length;
-        var heading = doc.createElement("h" + level);
-        appendInlineMarkdown(heading, headingMatch[2]);
-        frag.appendChild(heading);
-        i += 1;
-        continue;
-      }
-
-      // Blockquote
-      if (trimmed.charAt(0) === ">") {
-        var quoteLines = [];
-        while (i < lines.length && lines[i].trim().charAt(0) === ">") {
-          quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
-          i += 1;
-        }
-        var quote = doc.createElement("blockquote");
-        if (curDepth + 1 < 6) {
-          renderMarkdownInto(quote, quoteLines.join("\n"), curDepth + 1);
-        } else {
-          var fallbackQuotePara = doc.createElement("p");
-          for (var qIdx = 0; qIdx < quoteLines.length; qIdx += 1) {
-            if (qIdx > 0) fallbackQuotePara.appendChild(doc.createElement("br"));
-            appendInlineMarkdown(fallbackQuotePara, quoteLines[qIdx].replace(/^(?:>\s?)+/, ""));
-          }
-          quote.appendChild(fallbackQuotePara);
-        }
-        frag.appendChild(quote);
-        continue;
-      }
-
-      // Markdown Table
-      if (trimmed.indexOf("|") !== -1 && i + 1 < lines.length && isTableSeparatorLine(lines[i + 1])) {
-        var table = doc.createElement("table");
-        var thead = doc.createElement("thead");
-        var headRow = doc.createElement("tr");
-        var headers = splitTableRow(line);
-        for (var h = 0; h < headers.length; h += 1) {
-          var th = doc.createElement("th");
-          appendInlineMarkdown(th, headers[h]);
-          headRow.appendChild(th);
-        }
-        thead.appendChild(headRow);
-        table.appendChild(thead);
-        i += 2;
-        var tbody = doc.createElement("tbody");
-        while (i < lines.length && lines[i].trim().indexOf("|") !== -1) {
-          var cells = splitTableRow(lines[i]);
-          var trEl = doc.createElement("tr");
-          for (var c = 0; c < Math.max(headers.length, cells.length); c += 1) {
-            var td = doc.createElement("td");
-            appendInlineMarkdown(td, cells[c] || "");
-            trEl.appendChild(td);
-          }
-          tbody.appendChild(trEl);
-          i += 1;
-        }
-        table.appendChild(tbody);
-        frag.appendChild(table);
-        continue;
-      }
-
-      // Unordered / Ordered Lists
-      if (/^[-*+]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
-        var ordered = /^\d+\.\s+/.test(trimmed);
-        var listEl = doc.createElement(ordered ? "ol" : "ul");
-        var itemRegex = ordered ? /^\d+\.\s+(.*)$/ : /^[-*+]\s+(.*)$/;
-        while (i < lines.length) {
-          var itemMatch = itemRegex.exec(lines[i].trim());
-          if (!itemMatch) break;
-          var li = doc.createElement("li");
-          appendInlineMarkdown(li, itemMatch[1]);
-          listEl.appendChild(li);
-          i += 1;
-        }
-        frag.appendChild(listEl);
-        continue;
-      }
-
-      // Paragraph block
-      var paraLines = [];
-      while (i < lines.length) {
-        var cur = lines[i];
-        var curTrim = cur.trim();
-        if (
-          !curTrim
-          || curTrim.indexOf("```") === 0
-          || /^(#{1,4})\s+/.test(curTrim)
-          || curTrim.charAt(0) === ">"
-          || /^[-*+]\s+/.test(curTrim)
-          || /^\d+\.\s+/.test(curTrim)
-          || /^([-*_])\s*\1\s*\1[\s\-*_]*$/.test(curTrim)
-          || (curTrim.indexOf("|") !== -1 && i + 1 < lines.length && isTableSeparatorLine(lines[i + 1]))
-        ) {
-          break;
-        }
-        paraLines.push(cur);
-        i += 1;
-      }
-      var p = doc.createElement("p");
-      for (var pIdx = 0; pIdx < paraLines.length; pIdx += 1) {
-        if (pIdx > 0) p.appendChild(doc.createElement("br"));
-        appendInlineMarkdown(p, paraLines[pIdx]);
-      }
-      frag.appendChild(p);
-    }
-
-    container.replaceChildren(frag);
-  }
-
-  function copyTextToClipboard(text) {
-    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      return navigator.clipboard.writeText(text).then(function () {
-        return true;
-      }, function () {
-        return fallbackCopy(text);
-      });
-    }
-    return Promise.resolve(fallbackCopy(text));
-  }
-
-  function fallbackCopy(text) {
-    try {
-      var ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      var ok = document.execCommand("copy");
-      ta.remove();
-      return Boolean(ok);
-    } catch (_err) {
-      return false;
-    }
   }
 
   function triggerFileDownload(content, fileName, mimeType) {
@@ -328,15 +80,6 @@
       });
     } catch (_err) {
       return "";
-    }
-  }
-
-  function formatTokenCount(value) {
-    var num = Math.max(0, Math.round(Number(value) || 0));
-    try {
-      return num.toLocaleString(isEnglishLocale() ? "en-US" : "zh-CN");
-    } catch (_err) {
-      return String(num);
     }
   }
 
@@ -422,18 +165,6 @@
       }
     }
     return finalMessages;
-  }
-
-  function hasPrecedingUserTurn(messages, assistantIndex) {
-    var list = Array.isArray(messages) ? messages : [];
-    for (var i = assistantIndex - 1; i >= 0; i -= 1) {
-      var m = list[i];
-      if (!m || (m.role !== "user" && m.role !== "assistant")) continue;
-      if (typeof m.content === "string" && m.content.trim()) {
-        return m.role === "user";
-      }
-    }
-    return false;
   }
 
   function byId(id) {
@@ -691,10 +422,7 @@
       activeStreamContext: null,
       editingMessageId: "",
       editingQuestionReadingId: "",
-      settingsDraft: null,
-      keyVisible: false,
       lastFocusedBeforeModal: null,
-      lastRenderedConvId: "",
       toastTimer: null
     };
 
@@ -736,7 +464,6 @@
       setupBannerText: byId("aiSetupBannerText"),
       bannerSettingsBtn: byId("aiBannerSettingsBtn"),
       bannerPickBtn: byId("aiBannerPickBtn"),
-      messages: byId("aiMessages"),
       skillsBar: byId("aiSkillsBar"),
       skillModeGroup: byId("aiSkillModeGroup"),
       activeSkillsList: byId("aiActiveSkillsList"),
@@ -761,35 +488,38 @@
       renameCancelBtn: byId("aiRenameCancelBtn"),
       renameSaveBtn: byId("aiRenameSaveBtn"),
 
-      // Settings Modal
-      settingsModal: byId("aiSettingsModal"),
-      settingsCloseBtn: byId("aiSettingsCloseBtn"),
-      profileList: byId("aiProfileList"),
-      newProfileBtn: byId("aiNewProfileBtn"),
-      profileDeleteBtn: byId("aiProfileDeleteBtn"),
-      presetRow: byId("aiPresetRow"),
-      profileName: byId("aiProfileName"),
-      profileFormat: byId("aiProfileFormat"),
-      profileBaseUrl: byId("aiProfileBaseUrl"),
-      profileApiKey: byId("aiProfileApiKey"),
-      toggleKeyBtn: byId("aiToggleKeyVisibilityBtn"),
-      profileModel: byId("aiProfileModel"),
-      vertexGroup: byId("aiVertexGroup"),
-      profileVertexProject: byId("aiProfileVertexProject"),
-      profileVertexLocation: byId("aiProfileVertexLocation"),
-      profileTemperature: byId("aiProfileTemperature"),
-      profileMaxTokens: byId("aiProfileMaxTokens"),
-      fieldContextWindow: byId("aiFieldContextWindow"),
-      detectContextBtn: byId("aiDetectContextBtn"),
-      contextWindowHint: byId("aiContextWindowHint"),
-      fieldAutoCompress: byId("aiFieldAutoCompress"),
-      formatHint: byId("aiFormatHint"),
-      clearConfigBtn: byId("aiClearConfigBtn"),
-      testConnectionBtn: byId("aiTestConnectionBtn"),
-      saveProfileBtn: byId("aiSaveProfileBtn"),
-      settingsStatus: byId("aiSettingsStatus"),
       themeToast: byId("themeToast")
     };
+
+    var settingsUi = settingsModule.create(providers, configStore, {
+      tr: tr,
+      isEnglishLocale: isEnglishLocale,
+      confirmAction: confirmAction,
+      syncCustomSelects: syncCustomSelects,
+      openModal: openModal,
+      closeModal: closeModal,
+      onConfigChange: function () {
+        updateProfileIndicator();
+        renderContextMeter();
+      },
+      onContextWindowChange: renderContextMeter
+    });
+    var messageUi = messageModule.create(byId("aiMessages"), {
+      tr: tr,
+      formatShortTime: formatShortTime,
+      onStarter: function (promptText) {
+        if (state.streaming) return;
+        if (els.promptInput) els.promptInput.value = promptText;
+        sendUserPrompt();
+      },
+      onEdit: function (msgId) {
+        state.editingMessageId = msgId;
+        renderMessages();
+      },
+      onEditAndResend: commitEditAndResend,
+      onRegenerate: regenerateFromIndex,
+      onDelete: deleteMessageWithConfirm
+    });
 
     function showToast(message, isError) {
       if (!els.themeToast || !message) return;
@@ -832,38 +562,6 @@
       }
     };
 
-    function formatDisplayLabel(formatId) {
-      var map = {
-        "openai-chat": tr("ai.format.openaiChat", null, "OpenAI Chat Completions (/v1/chat/completions)", "OpenAI Chat Completions (/v1/chat/completions)"),
-        "openai-responses": tr("ai.format.openaiResponses", null, "OpenAI Responses API (/v1/responses)", "OpenAI Responses API (/v1/responses)"),
-        "anthropic-messages": tr("ai.format.anthropic", null, "Anthropic Messages (/v1/messages)", "Anthropic Messages (/v1/messages)"),
-        "gemini-aistudio": tr("ai.format.geminiStudio", null, "Google Gemini AI Studio", "Google Gemini AI Studio"),
-        "gemini-vertex": tr("ai.format.geminiVertex", null, "Google Gemini Vertex AI（仅静态 API Key）", "Google Gemini Vertex AI (Static API Key)")
-      };
-      return map[formatId] || formatId;
-    }
-
-    function formatHintText(formatId) {
-      var map = {
-        "openai-chat": tr("ai.hint.openaiChat", null,
-          "兼容 OpenAI、DeepSeek、OpenRouter、SiliconFlow 及符合 /v1/chat/completions 规范的代理地址；默认发送 Authorization: Bearer 请求头。",
-          "Compatible with OpenAI, DeepSeek, OpenRouter, and /v1/chat/completions proxies using Authorization: Bearer."),
-        "openai-responses": tr("ai.hint.openaiResponses", null,
-          "适用于 OpenAI 新版 Responses 接口 (/v1/responses)，请求体使用 instructions 与 input 字段。",
-          "Uses OpenAI Responses API (/v1/responses) with instructions and input payload fields."),
-        "anthropic-messages": tr("ai.hint.anthropic", null,
-          "适用于 Claude (/v1/messages)，自动附带 x-api-key、anthropic-version 与浏览器直连所需请求头。",
-          "Uses Anthropic Messages (/v1/messages) with x-api-key, anthropic-version, and browser direct-access header."),
-        "gemini-aistudio": tr("ai.hint.geminiStudio", null,
-          "使用 Google AI Studio API Key，自动请求 generativelanguage.googleapis.com 的 streamGenerateContent?alt=sse 接口。",
-          "Uses Google AI Studio API Key via x-goog-api-key against generativelanguage.googleapis.com."),
-        "gemini-vertex": tr("ai.hint.geminiVertex", null,
-          "仅使用静态 API Key (x-goog-api-key)，不提供 OAuth 登录。留空 Project ID 可直接用于 Vertex Express Mode；填写 Project ID 与 Location 则构造区域项目静态密钥接口。",
-          "Static API key only (x-goog-api-key); no OAuth login. Leave Project ID blank for Express Mode, or set Project ID & Location for regional endpoints.")
-      };
-      return map[formatId] || "";
-    }
-
     function setThemePopoverOpen(nextOpen) {
       state.themePopoverOpen = Boolean(nextOpen);
       if (els.themePopover) {
@@ -882,7 +580,7 @@
     }
 
     function getOpenModal() {
-      var candidates = [els.renameModal, els.pickerModal, els.settingsModal];
+      var candidates = [els.renameModal, els.pickerModal, settingsUi.modal];
       for (var i = 0; i < candidates.length; i += 1) {
         if (candidates[i] && !candidates[i].hidden) {
           return candidates[i];
@@ -911,12 +609,6 @@
         }
       }
       state.lastFocusedBeforeModal = null;
-    }
-
-    function setStatusText(el, msg, isError) {
-      if (!el) return;
-      el.textContent = msg || "";
-      el.classList.toggle("is-error", Boolean(isError));
     }
 
     function loadSelectableReadings() {
@@ -1267,13 +959,6 @@
       els.chatList.replaceChildren(frag);
     }
 
-    function contextSourceLabel(source) {
-      if (source === "manual") return tr("ai.contextSource.manual", null, "手动指定", "Manual");
-      if (source === "api") return tr("ai.contextSource.api", null, "接口实时获取", "Fetched from API");
-      if (source === "catalog") return tr("ai.contextSource.catalog", null, "模型目录识别", "Matched from catalog");
-      return tr("ai.contextSource.default", null, "默认保守估计", "Default estimate");
-    }
-
     function resolveConversationSkillMode(conv) {
       // direct / deep / action are kept in storage (legacy preferences survive
       // backup + export) but the single persona runs every conversation.
@@ -1527,12 +1212,12 @@
       els.contextMeter.classList.toggle("is-compressed", compressedCount > 0);
 
       var baseText = tr("ai.contextMeter", {
-        used: formatTokenCount(payload.estimatedTokens),
-        limit: formatTokenCount(ctxResolved.contextWindow),
-        source: contextSourceLabel(ctxResolved.source)
+        used: settingsUi.formatTokenCount(payload.estimatedTokens),
+        limit: settingsUi.formatTokenCount(ctxResolved.contextWindow),
+        source: settingsUi.contextSourceLabel(ctxResolved.source)
       },
-      "上下文约 " + formatTokenCount(payload.estimatedTokens) + " / " + formatTokenCount(ctxResolved.contextWindow) + " tokens（" + contextSourceLabel(ctxResolved.source) + "）",
-      "Context ~" + formatTokenCount(payload.estimatedTokens) + " / " + formatTokenCount(ctxResolved.contextWindow) + " tokens (" + contextSourceLabel(ctxResolved.source) + ")");
+      "上下文约 " + settingsUi.formatTokenCount(payload.estimatedTokens) + " / " + settingsUi.formatTokenCount(ctxResolved.contextWindow) + " tokens（" + settingsUi.contextSourceLabel(ctxResolved.source) + "）",
+      "Context ~" + settingsUi.formatTokenCount(payload.estimatedTokens) + " / " + settingsUi.formatTokenCount(ctxResolved.contextWindow) + " tokens (" + settingsUi.contextSourceLabel(ctxResolved.source) + ")");
 
       if (compressedCount > 0) {
         baseText += tr("ai.contextMeterCompressed", { count: compressedCount },
@@ -1798,339 +1483,19 @@
       renderContextMeter();
     }
 
-    function createStarterEmptyState() {
-      var box = document.createElement("section");
-      box.className = "ai-empty-state";
-
-      var h2 = document.createElement("h2");
-      h2.textContent = tr("ai.emptyHeading", null, "AI 辅助解牌助手", "AI Assisted Reading");
-      box.appendChild(h2);
-
-      var p = document.createElement("p");
-      p.textContent = tr("ai.emptyDesc", null,
-        "选择一条或多条非自由画板占卜记录后，系统会自动挂载对应的牌阵拓扑与牌组解牌技法（提纯意象底稿、告别照念说明书）。建议在上方卡片补充当时所问之事，或点击下方提问直接开始：",
-        "Attach one or more non-freeboard readings to auto-mount Quareia spread topology and deck skills (synthesizing dynamic patterns rather than reciting a manual). Optionally add your question on the card chip above, or pick a starter:");
-      box.appendChild(p);
-
-      var starters = [
-        tr("ai.starter.core", null,
-          "直说核心结论：这副牌眼下最核心的矛盾卡在哪？牌势正往哪边推？",
-          "Give me the straight verdict: what is the most central tension and momentum here?"),
-        tr("ai.starter.action", null,
-          "先一句话交代稳固的基本盘，再重点深挖我没意识到的盲点与破局抓手。",
-          "Briefly anchor what is stable on the board, then dig into the blind spots and key levers I haven't noticed."),
-        tr("ai.starter.compare", null,
-          "若关联了多条记录，请对比局势在时间线上的真实演变，看看哪些隐患正在缓解或加剧。",
-          "Across the attached readings, trace how the underlying pattern has shifted and which pressures are easing or intensifying.")
-      ];
-
-      var list = document.createElement("div");
-      list.className = "ai-starter-list";
-      starters.forEach(function (promptText) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "ai-starter-btn";
-        btn.textContent = promptText;
-        btn.addEventListener("click", function () {
-          if (state.streaming) return;
-          if (els.promptInput) els.promptInput.value = promptText;
-          sendUserPrompt();
-        });
-        list.appendChild(btn);
-      });
-      box.appendChild(list);
-      return box;
-    }
-
-    function isMessagesNearBottom() {
-      if (!els.messages) return true;
-      var distance = (els.messages.scrollHeight || 0) - (els.messages.scrollTop || 0) - (els.messages.clientHeight || 0);
-      return !(distance > 72);
-    }
-
-    function scrollMessagesToBottom() {
-      if (!els.messages) return;
-      els.messages.scrollTop = els.messages.scrollHeight;
-    }
-
     function renderMessages(renderOpts) {
-      if (!els.messages) return;
-      var optsRender = renderOpts && typeof renderOpts === "object" ? renderOpts : {};
-      var conv = state.activeConversation;
-      var currentConvId = conv ? conv.id : "";
-      var switchedConv = currentConvId !== state.lastRenderedConvId;
-      var shouldScroll = Boolean(optsRender.forceScroll || switchedConv || isMessagesNearBottom());
-      var openReasoningIds = Object.create(null);
-      if (!switchedConv && typeof els.messages.querySelectorAll === "function") {
-        Array.prototype.forEach.call(els.messages.querySelectorAll(".ai-msg"), function (art) {
-          var det = art.querySelector ? art.querySelector("details.ai-reasoning") : null;
-          var isOpen = Boolean(det && (det.open || (typeof det.hasAttribute === "function" && det.hasAttribute("open"))));
-          if (isOpen && art.dataset && art.dataset.msgId) {
-            openReasoningIds[art.dataset.msgId] = true;
-          }
-        });
-      }
-      state.lastRenderedConvId = currentConvId;
-
-      if (!conv || !conv.messages || conv.messages.length === 0) {
-        els.messages.replaceChildren(createStarterEmptyState());
-        return;
-      }
-
-      var frag = document.createDocumentFragment();
-      var messages = conv.messages;
-
-      messages.forEach(function (msg, index) {
-        var article = document.createElement("article");
-        article.className = "ai-msg " + (msg.role === "assistant" ? "ai-msg-assistant" : "ai-msg-user");
-        article.dataset.msgId = msg.id;
-
-        var head = document.createElement("div");
-        head.className = "ai-msg-head";
-        var roleLabel = msg.role === "assistant"
-          ? (msg.model ? ("AI · " + msg.model) : "AI")
-          : tr("ai.roleUser", null, "你", "You");
-        var timeLabel = formatShortTime(msg.createdAt);
-        head.textContent = timeLabel ? (roleLabel + " · " + timeLabel) : roleLabel;
-        article.appendChild(head);
-
-        if (msg.role === "assistant" && msg.reasoning) {
-          var details = document.createElement("details");
-          details.className = "ai-reasoning";
-          if (openReasoningIds[msg.id]) {
-            details.open = true;
-          }
-          var summary = document.createElement("summary");
-          summary.textContent = tr("ai.reasoningSummary", null, "思考过程 / 推理摘要", "Reasoning Summary");
-          var bodyDiv = document.createElement("div");
-          bodyDiv.className = "ai-reasoning-body";
-          bodyDiv.textContent = msg.reasoning;
-          details.appendChild(summary);
-          details.appendChild(bodyDiv);
-          article.appendChild(details);
-        }
-
-        var bubble = document.createElement("div");
-        bubble.className = "ai-msg-bubble";
-
-        if (msg.role === "user" && state.editingMessageId === msg.id) {
-          var editArea = document.createElement("textarea");
-          editArea.className = "ai-textarea";
-          editArea.rows = 3;
-          editArea.value = msg.content;
-          bubble.appendChild(editArea);
-
-          var editActions = document.createElement("div");
-          editActions.className = "ai-msg-actions";
-          editActions.style.marginTop = "8px";
-
-          var saveResendBtn = document.createElement("button");
-          saveResendBtn.type = "button";
-          saveResendBtn.className = "btn btn-accent";
-          saveResendBtn.textContent = tr("ai.saveAndResend", null, "保存并重新发送", "Save & Resend");
-          saveResendBtn.addEventListener("click", function () {
-            commitEditAndResend(msg.id, editArea.value);
-          });
-
-          var cancelEditBtn = document.createElement("button");
-          cancelEditBtn.type = "button";
-          cancelEditBtn.className = "btn btn-secondary";
-          cancelEditBtn.textContent = tr("ai.cancel", null, "取消", "Cancel");
-          cancelEditBtn.addEventListener("click", function () {
-            state.editingMessageId = "";
-            renderMessages();
-          });
-
-          editActions.appendChild(saveResendBtn);
-          editActions.appendChild(cancelEditBtn);
-          bubble.appendChild(editActions);
-          article.appendChild(bubble);
-          frag.appendChild(article);
-          return;
-        }
-
-        var isLiveStreamingTurn = Boolean(state.streaming && index === messages.length - 1);
-        if (msg.role === "assistant") {
-          var mdContainer = document.createElement("div");
-          mdContainer.className = "ai-markdown";
-          if (msg.content) {
-            renderMarkdownInto(mdContainer, msg.content);
-          } else if (isLiveStreamingTurn) {
-            var waiting = document.createElement("span");
-            waiting.className = "ai-streaming-cursor";
-            mdContainer.appendChild(waiting);
-          }
-          if (isLiveStreamingTurn && msg.content) {
-            var cursor = document.createElement("span");
-            cursor.className = "ai-streaming-cursor";
-            mdContainer.appendChild(cursor);
-          }
-          bubble.appendChild(mdContainer);
-        } else {
-          bubble.textContent = msg.content;
-        }
-
-        var canRegenerate = msg.role === "assistant" && hasPrecedingUserTurn(messages, index);
-        var effectiveError = msg.error || (
-          msg.role === "assistant" && !isLiveStreamingTurn && !msg.content
-            ? tr("ai.stoppedEmpty", null, "已停止生成。", "Generation stopped.")
-            : ""
-        );
-        if (effectiveError) {
-          var errBox = document.createElement("div");
-          errBox.className = "ai-msg-error";
-          var errText = document.createElement("span");
-          errText.textContent = effectiveError;
-          errBox.appendChild(errText);
-          if (msg.role === "assistant" && !state.streaming && canRegenerate) {
-            var retryBtn = document.createElement("button");
-            retryBtn.type = "button";
-            retryBtn.className = "ai-mini-action";
-            retryBtn.textContent = tr("ai.retry", null, "重试", "Retry");
-            retryBtn.addEventListener("click", function () { regenerateFromIndex(index); });
-            errBox.appendChild(retryBtn);
-          }
-          bubble.appendChild(errBox);
-        }
-
-        article.appendChild(bubble);
-
-        if (!isLiveStreamingTurn) {
-          var msgActions = document.createElement("div");
-          msgActions.className = "ai-msg-actions";
-
-          var copyBtn = document.createElement("button");
-          copyBtn.type = "button";
-          copyBtn.className = "ai-mini-action";
-          copyBtn.textContent = tr("ai.copy", null, "复制", "Copy");
-          copyBtn.addEventListener("click", function () {
-            copyTextToClipboard(msg.content || "").then(function (ok) {
-              if (ok) {
-                copyBtn.textContent = tr("ai.copied", null, "已复制", "Copied");
-                setTimeout(function () {
-                  copyBtn.textContent = tr("ai.copy", null, "复制", "Copy");
-                }, 1400);
-              }
-            });
-          });
-          msgActions.appendChild(copyBtn);
-
-          if (msg.role === "user") {
-            var editBtn = document.createElement("button");
-            editBtn.type = "button";
-            editBtn.className = "ai-mini-action";
-            editBtn.textContent = tr("ai.editResend", null, "编辑并重发", "Edit & Resend");
-            editBtn.disabled = state.streaming;
-            editBtn.addEventListener("click", function () {
-              state.editingMessageId = msg.id;
-              renderMessages();
-            });
-            msgActions.appendChild(editBtn);
-          } else {
-            var regenBtn = document.createElement("button");
-            regenBtn.type = "button";
-            regenBtn.className = "ai-mini-action";
-            regenBtn.textContent = tr("ai.regenerate", null, "重新生成", "Regenerate");
-            regenBtn.disabled = state.streaming || !canRegenerate;
-            regenBtn.addEventListener("click", function () {
-              regenerateFromIndex(index);
-            });
-            msgActions.appendChild(regenBtn);
-          }
-
-          var delMsgBtn = document.createElement("button");
-          delMsgBtn.type = "button";
-          delMsgBtn.className = "ai-mini-action is-danger";
-          delMsgBtn.textContent = tr("ai.delete", null, "删除", "Delete");
-          delMsgBtn.disabled = state.streaming;
-          delMsgBtn.addEventListener("click", function () {
-            deleteMessageWithConfirm(msg.id);
-          });
-          msgActions.appendChild(delMsgBtn);
-
-          article.appendChild(msgActions);
-        }
-
-        frag.appendChild(article);
+      messageUi.render(state.activeConversation, {
+        editingMessageId: state.editingMessageId,
+        streaming: state.streaming,
+        forceScroll: Boolean(renderOpts && renderOpts.forceScroll)
       });
-
-      els.messages.replaceChildren(frag);
-      if (shouldScroll) {
-        scrollMessagesToBottom();
-      }
     }
 
     function patchStreamingMessageDom(conv, assistantMsgIndex) {
-      if (!els.messages || !conv || !state.activeConversation || state.activeConversation.id !== conv.id) {
-        return;
-      }
+      if (!conv || !state.activeConversation || state.activeConversation.id !== conv.id) return;
       var msg = conv.messages && conv.messages[assistantMsgIndex];
-      if (!msg) return;
-      var targetArticle = null;
-      if (typeof els.messages.querySelectorAll === "function") {
-        var articles = els.messages.querySelectorAll(".ai-msg");
-        for (var i = articles.length - 1; i >= 0; i -= 1) {
-          if (articles[i].dataset && articles[i].dataset.msgId === msg.id) {
-            targetArticle = articles[i];
-            break;
-          }
-        }
-      }
-      if (!targetArticle) {
+      if (msg && !messageUi.patchStreamingMessage(msg, state.streaming)) {
         renderMessages({ forceScroll: false });
-        return;
-      }
-      var shouldScroll = isMessagesNearBottom();
-      var bubble = targetArticle.querySelector ? targetArticle.querySelector(".ai-msg-bubble") : null;
-      if (!bubble) {
-        renderMessages({ forceScroll: false });
-        return;
-      }
-
-      if (msg.reasoning) {
-        var details = targetArticle.querySelector ? targetArticle.querySelector("details.ai-reasoning") : null;
-        if (!details) {
-          details = document.createElement("details");
-          details.className = "ai-reasoning";
-          var summary = document.createElement("summary");
-          summary.textContent = tr("ai.reasoningSummary", null, "思考过程 / 推理摘要", "Reasoning Summary");
-          var bodyDiv = document.createElement("div");
-          bodyDiv.className = "ai-reasoning-body";
-          details.appendChild(summary);
-          details.appendChild(bodyDiv);
-          if (typeof targetArticle.insertBefore === "function") {
-            targetArticle.insertBefore(details, bubble);
-          } else {
-            targetArticle.appendChild(details);
-          }
-        }
-        var reasonBody = details.querySelector ? details.querySelector(".ai-reasoning-body") : details.lastChild;
-        if (reasonBody) {
-          reasonBody.textContent = msg.reasoning;
-        }
-      }
-
-      var mdContainer = bubble.querySelector ? bubble.querySelector(".ai-markdown") : null;
-      if (!mdContainer) {
-        mdContainer = document.createElement("div");
-        mdContainer.className = "ai-markdown";
-        bubble.replaceChildren(mdContainer);
-      }
-      if (msg.content) {
-        renderMarkdownInto(mdContainer, msg.content);
-        if (state.streaming) {
-          var cursor = document.createElement("span");
-          cursor.className = "ai-streaming-cursor";
-          mdContainer.appendChild(cursor);
-        }
-      } else if (state.streaming) {
-        var waiting = document.createElement("span");
-        waiting.className = "ai-streaming-cursor";
-        mdContainer.replaceChildren(waiting);
-      }
-
-      if (shouldScroll) {
-        scrollMessagesToBottom();
       }
     }
 
@@ -2443,22 +1808,6 @@
       }
     }
 
-    function ensureProfileFormatOptions() {
-      if (!els.profileFormat) return;
-      if (!els.profileFormat.options.length) {
-        providers.FORMAT_IDS.forEach(function (fmt) {
-          var opt = document.createElement("option");
-          opt.value = fmt;
-          opt.textContent = formatDisplayLabel(fmt);
-          els.profileFormat.appendChild(opt);
-        });
-      } else {
-        Array.prototype.forEach.call(els.profileFormat.options, function (opt) {
-          opt.textContent = formatDisplayLabel(opt.value);
-        });
-      }
-    }
-
     function openReadingsPicker() {
       if (state.streaming || !els.pickerModal) return;
       loadSelectableReadings().then(function () {
@@ -2605,436 +1954,6 @@
       });
     }
 
-    // Settings Modal
-    function openSettingsModal() {
-      if (!els.settingsModal) return;
-      var cfg = configStore.load();
-      state.settingsDraft = {
-        activeProfileId: cfg.activeProfileId,
-        profiles: cfg.profiles.map(function (p) { return Object.assign({}, p); })
-      };
-      if (state.settingsDraft.profiles.length === 0) {
-        var starter = providers.createDefaultProfile("openai-chat", {
-          name: "OpenAI"
-        });
-        state.settingsDraft.profiles.push(starter);
-        state.settingsDraft.activeProfileId = starter.id;
-      }
-      state.keyVisible = false;
-      setStatusText(els.settingsStatus, "", false);
-      renderSettingsModal();
-      openModal(els.settingsModal, els.profileApiKey);
-    }
-
-    function getDraftActiveProfile() {
-      var draft = state.settingsDraft;
-      if (!draft || !draft.profiles.length) return null;
-      for (var i = 0; i < draft.profiles.length; i += 1) {
-        if (draft.profiles[i].id === draft.activeProfileId) {
-          return draft.profiles[i];
-        }
-      }
-      draft.activeProfileId = draft.profiles[0].id;
-      return draft.profiles[0];
-    }
-
-    function updateContextWindowHintUI(profileObj) {
-      var target = profileObj || getDraftActiveProfile();
-      if (!target) return;
-      var inferred = providers.inferModelContextWindow(target.model, target.format);
-      if (els.fieldContextWindow) {
-        var autoBase = Number(target.detectedContextWindow) > 0
-          ? Number(target.detectedContextWindow)
-          : inferred.contextWindow;
-        els.fieldContextWindow.placeholder = tr("ai.contextWindowAutoPlaceholder", {
-          count: formatTokenCount(autoBase)
-        },
-        "自动识别（当前约 " + formatTokenCount(autoBase) + " tokens）",
-        "Auto (" + formatTokenCount(autoBase) + " tokens)");
-      }
-      if (els.contextWindowHint) {
-        var resolved = providers.resolveContextWindow(target);
-        els.contextWindowHint.textContent = tr("ai.contextWindowStatus", {
-          count: formatTokenCount(resolved.contextWindow),
-          source: contextSourceLabel(resolved.source)
-        },
-        "当前生效上限：" + formatTokenCount(resolved.contextWindow) + " tokens（来源：" + contextSourceLabel(resolved.source) + "）",
-        "Active window: " + formatTokenCount(resolved.contextWindow) + " tokens (" + contextSourceLabel(resolved.source) + ")");
-      }
-    }
-
-    function findQuickPreset(id) {
-      var list = providers && Array.isArray(providers.QUICK_PRESETS) ? providers.QUICK_PRESETS : [];
-      for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].id === id) return list[i];
-      }
-      return null;
-    }
-
-    function quickPresetLabel(preset) {
-      if (!preset) return "";
-      return tr(preset.labelKey, null, preset.model || preset.id, preset.model || preset.id);
-    }
-
-    function markActiveQuickPreset(profileObj) {
-      if (!els.presetRow) return;
-      var chips = els.presetRow.querySelectorAll("[data-preset]");
-      Array.prototype.forEach.call(chips, function (chip) {
-        var preset = findQuickPreset(chip.getAttribute("data-preset"));
-        var isActive = Boolean(preset && profileObj
-          && profileObj.format === preset.format
-          && (profileObj.baseUrl || "") === preset.baseUrl
-          && (profileObj.model || "") === preset.model);
-        chip.classList.toggle("is-active", isActive);
-        chip.setAttribute("aria-pressed", isActive ? "true" : "false");
-      });
-    }
-
-    function applyQuickPreset(preset) {
-      var active = getDraftActiveProfile();
-      if (!active || !preset) return false;
-      syncFormIntoDraft();
-      // Changing endpoints must never carry a key issued for another service.
-      // This only edits the draft; Cancel leaves the saved profile untouched.
-      var sameEndpoint = String(active.baseUrl || "").replace(/\/+$/, "") === String(preset.baseUrl || "").replace(/\/+$/, "");
-      if (!sameEndpoint) active.apiKey = "";
-      active.format = preset.format;
-      active.baseUrl = preset.baseUrl;
-      active.model = preset.model;
-      // Use the verified catalog as the fallback, allowing live metadata to win.
-      active.contextWindow = null;
-      active.contextWindowSource = "auto";
-      active.detectedContextWindow = null;
-      renderSettingsModal();
-      setStatusText(els.settingsStatus, tr("ai.presetApplied", { preset: quickPresetLabel(preset) },
-        "已填入 " + quickPresetLabel(preset) + "；请确认此接口的 API Key 后保存。",
-        "Filled " + quickPresetLabel(preset) + "; confirm the API key for this endpoint, then save."), false);
-      return true;
-    }
-
-    function syncFormIntoDraft() {
-      var p = getDraftActiveProfile();
-      if (!p) return;
-      p.name = els.profileName ? els.profileName.value.trim() : p.name;
-      p.format = els.profileFormat ? els.profileFormat.value : p.format;
-      p.baseUrl = els.profileBaseUrl ? els.profileBaseUrl.value.trim() : p.baseUrl;
-      p.apiKey = els.profileApiKey ? els.profileApiKey.value.trim() : p.apiKey;
-      p.model = els.profileModel ? els.profileModel.value.trim() : p.model;
-      p.vertexProject = els.profileVertexProject ? els.profileVertexProject.value.trim() : p.vertexProject;
-      p.vertexLocation = els.profileVertexLocation ? els.profileVertexLocation.value.trim() : p.vertexLocation;
-      p.temperature = els.profileTemperature && els.profileTemperature.value !== "" ? Number(els.profileTemperature.value) : null;
-      p.maxTokens = els.profileMaxTokens && els.profileMaxTokens.value !== "" ? Math.round(Number(els.profileMaxTokens.value)) : null;
-      if (els.fieldContextWindow) {
-        var rawCtx = els.fieldContextWindow.value.trim();
-        var numCtx = rawCtx !== "" ? Math.round(Number(rawCtx)) : 0;
-        if (isFinite(numCtx) && numCtx >= 1024) {
-          p.contextWindow = numCtx;
-          p.contextWindowSource = "manual";
-        } else {
-          p.contextWindow = null;
-          if (p.contextWindowSource === "manual") {
-            p.contextWindowSource = p.detectedContextWindow > 0 ? "api" : "";
-          }
-        }
-      }
-      if (els.fieldAutoCompress) {
-        p.autoCompress = Boolean(els.fieldAutoCompress.checked);
-      }
-    }
-
-    function renderSettingsModal() {
-      var draft = state.settingsDraft;
-      if (!draft) return;
-      var active = getDraftActiveProfile();
-
-      if (els.profileList) {
-        var frag = document.createDocumentFragment();
-        draft.profiles.forEach(function (prof) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "ai-profile-tab" + (active && prof.id === active.id ? " is-selected" : "");
-          btn.textContent = prof.name || prof.model || formatDisplayLabel(prof.format);
-          btn.addEventListener("click", function () {
-            syncFormIntoDraft();
-            draft.activeProfileId = prof.id;
-            renderSettingsModal();
-          });
-          frag.appendChild(btn);
-        });
-        els.profileList.replaceChildren(frag);
-      }
-
-      if (!active) return;
-
-      if (els.profileName) els.profileName.value = active.name || "";
-      if (els.profileFormat) {
-        ensureProfileFormatOptions();
-        els.profileFormat.value = active.format;
-        syncCustomSelects(els.profileFormat);
-      }
-      if (els.profileBaseUrl) {
-        els.profileBaseUrl.value = active.baseUrl || providers.DEFAULT_BASE_URLS[active.format] || "";
-        els.profileBaseUrl.placeholder = providers.DEFAULT_BASE_URLS[active.format] || "";
-      }
-      if (els.profileApiKey) {
-        els.profileApiKey.type = state.keyVisible ? "text" : "password";
-        els.profileApiKey.value = active.apiKey || "";
-      }
-      if (els.toggleKeyBtn) {
-        els.toggleKeyBtn.textContent = state.keyVisible
-          ? tr("ai.hideKey", null, "隐藏", "Hide")
-          : tr("ai.showKey", null, "显示", "Show");
-      }
-      if (els.profileModel) {
-        els.profileModel.value = active.model || providers.DEFAULT_MODELS[active.format] || "";
-        els.profileModel.placeholder = providers.DEFAULT_MODELS[active.format] || "";
-      }
-      if (els.vertexGroup) {
-        els.vertexGroup.hidden = active.format !== "gemini-vertex";
-      }
-      if (els.profileVertexProject) els.profileVertexProject.value = active.vertexProject || "";
-      if (els.profileVertexLocation) els.profileVertexLocation.value = active.vertexLocation || "";
-      if (els.profileTemperature) els.profileTemperature.value = active.temperature !== null && active.temperature !== undefined ? String(active.temperature) : "";
-      if (els.profileMaxTokens) els.profileMaxTokens.value = active.maxTokens !== null && active.maxTokens !== undefined ? String(active.maxTokens) : "";
-      if (els.fieldContextWindow) {
-        els.fieldContextWindow.value = Number(active.contextWindow) >= 1024 ? String(active.contextWindow) : "";
-      }
-      if (els.fieldAutoCompress) {
-        els.fieldAutoCompress.checked = active.autoCompress !== false;
-      }
-      updateContextWindowHintUI(active);
-      if (els.formatHint) els.formatHint.textContent = formatHintText(active.format);
-      markActiveQuickPreset(active);
-      if (els.profileDeleteBtn) els.profileDeleteBtn.disabled = draft.profiles.length <= 1;
-    }
-
-    function formatValidationError(errors) {
-      var labels = errors.map(function (code) {
-        if (code === "missing_api_key") return tr("ai.err.missingKey", null, "请填写 API Key", "API Key is required");
-        if (code === "missing_model") return tr("ai.err.missingModel", null, "请填写模型名称", "Model name is required");
-        if (code === "insecure_http_url") return tr("ai.err.insecureUrl", null, "除本机 localhost 外 Base URL 必须使用 https://", "Base URL must use https:// (except localhost)");
-        return tr("ai.err.invalidUrl", null, "Base URL 格式无效", "Invalid Base URL");
-      });
-      return labels.join("；");
-    }
-
-    function maybeProbeActiveProfileContextWindow() {
-      var active = configStore.getActiveProfile();
-      if (!active || !providers.validateProfile(active).ok) return;
-      if (Number(active.contextWindow) >= 1024 || active.contextWindowSource === "api") return;
-      providers.fetchModelContextWindow(active).then(function (res) {
-        if (!res || !res.live || !(res.contextWindow > 0)) return;
-        var latest = configStore.getActiveProfile();
-        if (!latest || !["id", "format", "baseUrl", "apiKey", "model", "vertexProject", "vertexLocation", "contextWindow", "contextWindowSource", "detectedContextWindow"]
-          .every(function (key) { return latest[key] === active[key]; })) return;
-        configStore.upsertProfile(Object.assign({}, latest, {
-          detectedContextWindow: res.contextWindow,
-          contextWindowSource: Number(latest.contextWindow) >= 1024 ? "manual" : "api"
-        }), true);
-        renderContextMeter();
-      }).catch(function () {
-        // Best-effort probe; catalog estimate stays active
-      });
-    }
-
-    function detectContextWindowFromModal() {
-      syncFormIntoDraft();
-      var active = getDraftActiveProfile();
-      if (!active) return;
-      var draftAtStart = state.settingsDraft;
-      var normalized = providers.normalizeProfile(active);
-      setStatusText(els.settingsStatus, tr("ai.detectingContext", null, "正在获取模型上下文窗口大小…", "Detecting model context window…"), false);
-      if (els.detectContextBtn) els.detectContextBtn.disabled = true;
-
-      providers.fetchModelContextWindow(normalized).then(function (res) {
-        // Ignore responses for a profile or form that changed while probing.
-        if (state.settingsDraft !== draftAtStart || getDraftActiveProfile() !== active) return;
-        syncFormIntoDraft();
-        var current = providers.normalizeProfile(active);
-        var unchanged = ["format", "baseUrl", "apiKey", "model", "vertexProject", "vertexLocation", "contextWindow"]
-          .every(function (key) { return current[key] === normalized[key]; });
-        if (!unchanged) {
-          setStatusText(els.settingsStatus, tr("ai.detectContextChanged", null,
-            "配置已更改，请重新获取上下文窗口。",
-            "Configuration changed. Detect the context window again."), false);
-          return;
-        }
-        var known = res && res.contextWindow > 0 && (res.live === true || res.source === "catalog");
-        if (known) {
-          active.contextWindow = null;
-          if (els.fieldContextWindow) els.fieldContextWindow.value = "";
-          active.detectedContextWindow = res.live === true ? res.contextWindow : null;
-          active.contextWindowSource = res.live === true ? "api" : "auto";
-        }
-        // An unknown-model fallback must never erase a manual or API limit.
-        updateContextWindowHintUI(active);
-        var resolved = providers.resolveContextWindow(active);
-        var vars = { count: formatTokenCount(resolved.contextWindow), source: contextSourceLabel(resolved.source) };
-        var status;
-        if (!known) {
-          status = tr("ai.detectContextUnknown", vars,
-            "未能识别此模型的上下文窗口。当前使用 {count} tokens（{source}）；请按服务商说明手动填写。",
-            "Could not identify this model's context window. Using {count} tokens ({source}); enter the provider's limit manually.");
-        } else if (res.live === true) {
-          status = tr("ai.detectContextDone", vars,
-            "已从接口获取上下文窗口：{count} tokens",
-            "Context window fetched from API: {count} tokens");
-        } else {
-          status = tr("ai.detectContextCatalog", vars,
-            "接口未返回上下文长度，已使用模型目录：{count} tokens。代理限制可能不同，可手动覆盖。",
-            "The API did not return a context limit. Using the model catalog: {count} tokens. Proxy limits may differ; you can override this manually.");
-        }
-        setStatusText(els.settingsStatus, status, !known);
-        renderContextMeter();
-      }).catch(function (err) {
-        setStatusText(els.settingsStatus, formatProviderError(err), true);
-      }).finally(function () {
-        if (els.detectContextBtn) els.detectContextBtn.disabled = false;
-      });
-    }
-
-    function clearSavedConfigWithConfirm() {
-      confirmAction({
-        kicker: tr("ai.confirmKicker", null, "AI 对话", "AI CHAT"),
-        title: tr("ai.clearConfigTitle", null, "清除已保存的 API 密钥？", "Clear saved API keys?"),
-        message: tr("ai.clearConfigMsg", null, "将从当前设备本地存储中移除所有已保存的模型配置与 API Key，聊天记录不受影响。", "This removes all saved model profiles and API keys from local storage on this device. Chat history is preserved."),
-        cancelLabel: tr("ai.cancel", null, "取消", "Cancel"),
-        proceedLabel: tr("ai.clearConfigConfirm", null, "确认清除", "Clear Keys")
-      }).then(function (confirmed) {
-        if (!confirmed) return;
-        configStore.clear();
-        var starter = providers.createDefaultProfile("openai-chat", {
-          name: "OpenAI"
-        });
-        state.settingsDraft = {
-          activeProfileId: starter.id,
-          profiles: [starter]
-        };
-        state.keyVisible = false;
-        renderSettingsModal();
-        updateProfileIndicator();
-        renderContextMeter();
-        setStatusText(els.settingsStatus, tr("ai.configCleared", null, "已从本地存储清除所有模型配置与 API Key。", "Cleared all saved model profiles and API keys from local storage."), false);
-      });
-    }
-
-    function saveSettingsFromModal() {
-      syncFormIntoDraft();
-      var active = getDraftActiveProfile();
-      if (!active) return;
-      var normalized = providers.normalizeProfile(active);
-      var check = providers.validateProfile(normalized);
-      if (!check.ok) {
-        setStatusText(els.settingsStatus, formatValidationError(check.errors), true);
-        return;
-      }
-      var nextProfiles = state.settingsDraft.profiles.map(function (p) {
-        return providers.normalizeProfile(p);
-      });
-      configStore.save({
-        version: 1,
-        activeProfileId: normalized.id,
-        profiles: nextProfiles
-      });
-      updateProfileIndicator();
-      renderContextMeter();
-      setStatusText(els.settingsStatus, tr("ai.settingsSaved", null, "配置已持久保存并设为当前启用方案。", "Configuration saved and activated."), false);
-      closeModal(els.settingsModal);
-      maybeProbeActiveProfileContextWindow();
-    }
-
-    function runConnectionTest() {
-      syncFormIntoDraft();
-      var active = getDraftActiveProfile();
-      if (!active) return;
-      var draftAtStart = state.settingsDraft;
-      var normalized = providers.normalizeProfile(active);
-      function isCurrentConnectionTest() {
-        if (state.settingsDraft !== draftAtStart || getDraftActiveProfile() !== active) return false;
-        syncFormIntoDraft();
-        var current = providers.normalizeProfile(active);
-        return ["format", "baseUrl", "apiKey", "model", "vertexProject", "vertexLocation", "contextWindow"]
-          .every(function (key) { return current[key] === normalized[key]; });
-      }
-      var check = providers.validateProfile(normalized);
-      if (!check.ok) {
-        setStatusText(els.settingsStatus, formatValidationError(check.errors), true);
-        return;
-      }
-      setStatusText(els.settingsStatus, tr("ai.testingConnection", null, "正在测试接口连接…", "Testing connection…"), false);
-      if (els.testConnectionBtn) els.testConnectionBtn.disabled = true;
-
-      Promise.all([
-        providers.testConnection(normalized),
-        providers.fetchModelContextWindow(normalized)
-      ]).then(function (results) {
-        if (!isCurrentConnectionTest()) return;
-        var res = results[0];
-        var ctxRes = results[1];
-        if (ctxRes && ctxRes.contextWindow > 0) {
-          if (ctxRes.live === true) {
-            active.detectedContextWindow = ctxRes.contextWindow;
-            if (!active.contextWindow) {
-              active.contextWindowSource = "api";
-            }
-          } else {
-            active.detectedContextWindow = null;
-            if (!active.contextWindow) {
-              active.contextWindowSource = ctxRes.source || "";
-            }
-          }
-          updateContextWindowHintUI(active);
-        }
-        setStatusText(els.settingsStatus, tr("ai.testSuccess", { model: res.model },
-          "连接成功（" + res.model + "），可保存使用。",
-          "Connection succeeded (" + res.model + "). Ready to save."), false);
-      }).catch(function (err) {
-        if (!isCurrentConnectionTest()) return;
-        setStatusText(els.settingsStatus, formatProviderError(err), true);
-      }).finally(function () {
-        if (els.testConnectionBtn) els.testConnectionBtn.disabled = false;
-      });
-    }
-
-    function formatProviderError(err) {
-      if (!err) return tr("ai.err.unknown", null, "请求失败", "Request failed");
-      if (err.code === "output_truncated") {
-        return tr("ai.err.truncated", null, "已达到模型输出上限，回答可能不完整。可以继续追问，或在 API 设置中提高最大输出 Token。", "The model reached its output limit, so the answer may be incomplete. Ask it to continue or increase the output token limit in API settings.");
-      }
-      if (err.code === "response_incomplete") {
-        return tr("ai.err.incomplete", null, "连接在回答完成前结束，已保留收到的内容。请重试或继续追问。", "The connection ended before the response finished. Any received text has been kept. Retry or ask it to continue.");
-      }
-      if (err.code === "context_too_small") {
-        return tr("ai.err.contextTooSmall", null,
-          "这段对话放不进当前上下文窗口了，连最简提示词加这个问题都超了。可以把问题改短一点，或在 API 设置里调大上下文窗口 / 换一个窗口更大的模型。",
-          "This conversation no longer fits the context window, even with the shortest prompt and just your question. Shorten the question, raise the context window in API settings, or switch to a model with a larger window.");
-      }
-      if (err.code === "content_blocked") {
-        return tr("ai.err.blocked", null, "模型的内容策略拦截了本次回答，已保留收到的内容。请调整问题后重试。", "The provider blocked this response under its content policy. Any received text has been kept. Revise your question and retry.");
-      }
-      if (err.code === "invalid_response") {
-        return tr("ai.err.invalidResponse", { detail: err.message },
-          "接口返回了无法识别的响应，请检查接口地址或中转服务：" + err.message,
-          "The endpoint returned an invalid response. Check its URL or proxy service: " + err.message);
-      }
-      if (err.code === "auth_error") {
-        return tr("ai.err.auth", { detail: err.message },
-          "鉴权失败，请检查 API Key、模型权限或 Vertex 接口设置：" + err.message,
-          "Authentication failed. Verify your API key and endpoint permissions: " + err.message);
-      }
-      if (err.code === "rate_limit") {
-        return tr("ai.err.rateLimit", { detail: err.message },
-          "触发频率或配额限制，请稍后重试：" + err.message,
-          "Rate limit or quota reached: " + err.message);
-      }
-      if (err.code === "network_error") {
-        return tr("ai.err.network", { detail: err.message },
-          "网络或跨域请求失败，请检查网络、Base URL（HTTPS）或中转站 CORS 配置：" + err.message,
-          "Network or CORS error. Check connectivity, HTTPS Base URL, or proxy CORS headers: " + err.message);
-      }
-      return err.message || String(err);
-    }
-
     function aiUsageObserver(model, kind) {
       return global.DivinationAiTelemetry && typeof global.DivinationAiTelemetry.createObserver === "function"
         ? global.DivinationAiTelemetry.createObserver(model, kind) : {};
@@ -3046,7 +1965,7 @@
       var check = profile ? providers.validateProfile(profile) : { ok: false, errors: ["missing_api_key"] };
       if (!check.ok) {
         finishStreamingUi();
-        openSettingsModal();
+        settingsUi.open();
         return Promise.resolve();
       }
 
@@ -3202,8 +2121,8 @@
           targetMsg.interpretedReadingIds = interpretedRecordIds(targetMsg.content, requestRecords, true);
           targetMsg.reasoning = result.reasoning || "";
           targetMsg.error = result.completionStatus === "truncated"
-            ? formatProviderError({ code: result.finishReason === "stream_closed" ? "response_incomplete" : "output_truncated" })
-            : (result.completionStatus === "blocked" ? formatProviderError({ code: "content_blocked" }) : "");
+            ? settingsUi.formatProviderError({ code: result.finishReason === "stream_closed" ? "response_incomplete" : "output_truncated" })
+            : (result.completionStatus === "blocked" ? settingsUi.formatProviderError({ code: "content_blocked" }) : "");
           targetMsg.model = profile.model;
           targetMsg.format = profile.format;
         }
@@ -3228,7 +2147,7 @@
               targetMsg.error = tr("ai.stoppedEmpty", null, "已停止生成。", "Generation stopped.");
             }
           } else {
-            targetMsg.error = formatProviderError(err);
+            targetMsg.error = settingsUi.formatProviderError(err);
           }
         }
       }).finally(function () {
@@ -3257,7 +2176,7 @@
 
       var profile = configStore.getActiveProfile();
       if (!profile || !providers.validateProfile(profile).ok) {
-        openSettingsModal();
+        settingsUi.open();
         return;
       }
 
@@ -3319,7 +2238,7 @@
       if (!hasPrecedingUserTurn(conv.messages, assistantIndex)) return;
       var profile = configStore.getActiveProfile();
       if (!profile || !providers.validateProfile(profile).ok) {
-        openSettingsModal();
+        settingsUi.open();
         return;
       }
 
@@ -3391,7 +2310,7 @@
 
       var profile = configStore.getActiveProfile();
       if (!profile || !providers.validateProfile(profile).ok) {
-        openSettingsModal();
+        settingsUi.open();
         return;
       }
 
@@ -3564,9 +2483,9 @@
     if (els.sidebarBackdrop) {
       els.sidebarBackdrop.addEventListener("click", function () { setSidebarOpen(false); });
     }
-    if (els.activeProfileBtn) els.activeProfileBtn.addEventListener("click", openSettingsModal);
-    if (els.settingsBtn) els.settingsBtn.addEventListener("click", openSettingsModal);
-    if (els.bannerSettingsBtn) els.bannerSettingsBtn.addEventListener("click", openSettingsModal);
+    if (els.activeProfileBtn) els.activeProfileBtn.addEventListener("click", settingsUi.open);
+    if (els.settingsBtn) els.settingsBtn.addEventListener("click", settingsUi.open);
+    if (els.bannerSettingsBtn) els.bannerSettingsBtn.addEventListener("click", settingsUi.open);
     if (els.bannerPickBtn) els.bannerPickBtn.addEventListener("click", openReadingsPicker);
     if (els.newChatBtn) els.newChatBtn.addEventListener("click", handleNewChatClick);
 
@@ -3691,99 +2610,7 @@
       });
     }
 
-    // Settings Modal bindings
-    if (els.settingsCloseBtn) els.settingsCloseBtn.addEventListener("click", function () { closeModal(els.settingsModal); });
-    if (els.newProfileBtn) {
-      els.newProfileBtn.addEventListener("click", function () {
-        syncFormIntoDraft();
-        var fmt = els.profileFormat ? els.profileFormat.value : "openai-chat";
-        var created = providers.createDefaultProfile(fmt, {
-          name: tr("ai.newProfileDefaultName", null, "新模型配置", "New Profile")
-        });
-        state.settingsDraft.profiles.push(created);
-        state.settingsDraft.activeProfileId = created.id;
-        renderSettingsModal();
-      });
-    }
-    if (els.profileDeleteBtn) {
-      els.profileDeleteBtn.addEventListener("click", function () {
-        var draft = state.settingsDraft;
-        if (!draft || draft.profiles.length <= 1) return;
-        var current = getDraftActiveProfile();
-        draft.profiles = draft.profiles.filter(function (p) { return p.id !== current.id; });
-        draft.activeProfileId = draft.profiles[0] ? draft.profiles[0].id : "";
-        renderSettingsModal();
-      });
-    }
-    if (els.presetRow) {
-      Array.prototype.forEach.call(els.presetRow.querySelectorAll("[data-preset]"), function (chip) {
-        chip.addEventListener("click", function () {
-          var preset = findQuickPreset(chip.getAttribute("data-preset"));
-          if (preset) applyQuickPreset(preset);
-        });
-      });
-    }
-    if (els.profileFormat) {
-      els.profileFormat.addEventListener("change", function () {
-        var active = getDraftActiveProfile();
-        if (!active) return;
-        var prevFmt = active.format;
-        var nextFmt = els.profileFormat.value;
-        syncFormIntoDraft();
-        if (!active.baseUrl || active.baseUrl === providers.DEFAULT_BASE_URLS[prevFmt]) {
-          active.baseUrl = providers.DEFAULT_BASE_URLS[nextFmt] || "";
-        }
-        if (!active.model || active.model === providers.DEFAULT_MODELS[prevFmt]) {
-          active.model = providers.DEFAULT_MODELS[nextFmt] || "";
-        }
-        active.format = nextFmt;
-        active.detectedContextWindow = null;
-        if (active.contextWindowSource !== "manual") {
-          active.contextWindowSource = "";
-        }
-        renderSettingsModal();
-      });
-    }
-    if (els.profileModel) {
-      els.profileModel.addEventListener("input", function () {
-        var active = getDraftActiveProfile();
-        if (!active) return;
-        syncFormIntoDraft();
-        active.detectedContextWindow = null;
-        if (active.contextWindowSource !== "manual") {
-          active.contextWindowSource = "";
-        }
-        updateContextWindowHintUI(active);
-        markActiveQuickPreset(active);
-      });
-    }
-    if (els.profileBaseUrl) {
-      els.profileBaseUrl.addEventListener("input", function () {
-        syncFormIntoDraft();
-        markActiveQuickPreset(getDraftActiveProfile());
-      });
-    }
-    if (els.fieldContextWindow) {
-      els.fieldContextWindow.addEventListener("input", function () {
-        syncFormIntoDraft();
-        updateContextWindowHintUI();
-      });
-    }
-    if (els.detectContextBtn) {
-      els.detectContextBtn.addEventListener("click", detectContextWindowFromModal);
-    }
-    if (els.toggleKeyBtn) {
-      els.toggleKeyBtn.addEventListener("click", function () {
-        state.keyVisible = !state.keyVisible;
-        if (els.profileApiKey) els.profileApiKey.type = state.keyVisible ? "text" : "password";
-        els.toggleKeyBtn.textContent = state.keyVisible
-          ? tr("ai.hideKey", null, "隐藏", "Hide")
-          : tr("ai.showKey", null, "显示", "Show");
-      });
-    }
-    if (els.clearConfigBtn) els.clearConfigBtn.addEventListener("click", clearSavedConfigWithConfirm);
-    if (els.testConnectionBtn) els.testConnectionBtn.addEventListener("click", runConnectionTest);
-    if (els.saveProfileBtn) els.saveProfileBtn.addEventListener("click", saveSettingsFromModal);
+    settingsUi.bindEvents();
 
     function isConfirmDialogOpen() {
       var dlg = byId("confirmDialog");
@@ -3806,7 +2633,7 @@
     }
 
     // Backdrop click / Escape handling
-    [els.pickerModal, els.renameModal, els.settingsModal].forEach(function (modal) {
+    [els.pickerModal, els.renameModal, settingsUi.modal].forEach(function (modal) {
       if (!modal) return;
       modal.addEventListener("click", function (e) {
         if (e.target === modal) closeModal(modal);
@@ -3834,14 +2661,12 @@
 
     global.addEventListener("quareia:languagechange", function () {
       applyAiLocalizedAttributes();
-      ensureProfileFormatOptions();
+      settingsUi.ensureProfileFormatOptions();
       syncCustomSelects();
       renderSidebar();
       renderContextHeader();
       renderMessages();
-      if (els.settingsModal && !els.settingsModal.hidden) {
-        renderSettingsModal();
-      }
+      settingsUi.refreshIfOpen();
       if (els.pickerModal && !els.pickerModal.hidden) {
         renderPickerList();
       }
@@ -3911,9 +2736,9 @@
 
     updateBackLink();
     applyAiLocalizedAttributes();
-    ensureProfileFormatOptions();
+    settingsUi.ensureProfileFormatOptions();
     syncCustomSelects();
-    maybeProbeActiveProfileContextWindow();
+    settingsUi.probeActiveProfileContextWindow();
 
     // Handle optional ?readingId=... deep link from reading/history pages.
     var urlParams = typeof URLSearchParams === "function" ? new URLSearchParams(global.location.search || "") : null;
@@ -4012,7 +2837,7 @@
 
   var api = {
     readAttachedCardNotes: readAttachedCardNotes,
-    renderMarkdownInto: renderMarkdownInto,
+    renderMarkdownInto: messageModule.renderMarkdownInto,
     normalizeConversationMessagesForApi: normalizeConversationMessagesForApi,
     truncateMessagesToBudget: truncateMessagesToBudget,
     hasPrecedingUserTurn: hasPrecedingUserTurn,
