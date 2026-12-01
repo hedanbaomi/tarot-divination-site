@@ -182,7 +182,7 @@ Releases.
 - A revealed card flips to its meaning and back when tapped
 - The reshuffle confirmation supports cancel, continue, and backdrop dismissal
 - Reading history remains in the app's local WebView data
-- The native AI API key settings and the WebView data directory are excluded from Android automatic backup and device transfer. WebView history, AI conversations and settings therefore do not migrate automatically; use the pages' JSON export/import to save and restore history and conversations.
+- The native AI API key settings and the WebView data directory are excluded from Android automatic backup and device transfer. Before changing devices, open **Full Backup & Restore** in the app menu to export reading history, card notes, custom spreads, AI conversations, and theme and language preferences. Import the JSON file on the new device, select the sections to restore, and re-enter your provider settings and API key.
 - The "About / Copyright & Attribution" screen opens from the home button, switches with the system language, the Quareia link is tappable, and the author's English note is preserved verbatim
 
 ## Content and Rights
