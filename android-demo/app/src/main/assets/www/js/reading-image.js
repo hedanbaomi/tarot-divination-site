@@ -1,8 +1,9 @@
 (function (root, factory) {
-  var api = factory(root);
+  var media = typeof module === "object" && module.exports ? require("./lxxxi-media.js") : root.QuareiaLxxxiMedia;
+  var api = factory(root, media);
   if (typeof module === "object" && module.exports) module.exports = api;
   root.DivinationReadingImage = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root, media) {
   "use strict";
   var WIDTH = 1600, MARGIN = 72, CONTENT = WIDTH - MARGIN * 2;
   var PIXELS = 3500000, MAX_SIDE = 8192, IMAGE_TIMEOUT = 8000, CONCURRENCY = 4;
@@ -145,8 +146,8 @@
       var url = new URL(input, root.location.href), base = new URL(root.location.href);
       if (url.username || url.password || url.search || url.hash) return "";
       var local = url.origin === base.origin && /\/assets\/cards\/(?:m\/)?[a-z0-9-]+\.jpeg$/i.test(url.pathname);
-      var remote = url.protocol === "https:" && url.hostname === "assets.luotianyi.fun" && !url.port &&
-        /^\/tarot-divination-site\/lxxxi\/v1\/cards\/lxxxi-(0[1-9]|[1-7][0-9]|8[01])\.webp$/.test(url.pathname);
+      var face = /\/lxxxi-(0[1-9]|[1-7][0-9]|8[01])\.webp$/.exec(url.pathname);
+      var remote = face && media && url.href === media.getImagePath(Number(face[1]));
       var native = false;
       if (typeof root.__qMediaBase === "string") {
         var nativeBase = new URL(root.__qMediaBase.replace(/\/$/, ""));

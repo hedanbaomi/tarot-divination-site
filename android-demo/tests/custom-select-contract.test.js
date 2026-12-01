@@ -28,7 +28,7 @@ test("Android demo replaces every native select surface with the themed picker",
   });
 
   assert.match(html, /id="choiceDialog"/);
-  assert.match(html, /src="js\/custom-selects\.js\?v=20260820-custom-spread-window-final"/);
+  assert.match(html, /src="js\/custom-selects\.js\?v=[0-9a-f]{8}"/);
   assert.match(css, /\.custom-select-native\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\.themed-select-trigger/);
   assert.match(css, /\.choice-option\.selected/);
@@ -70,13 +70,13 @@ test("homepage uses a localized first-launch dialog instead of a native bottom b
   assert.match(html, /id="telemetryDialog"/);
   assert.match(html, /id="telemetryNoticeManage"/);
   assert.match(html, /data-i18n="telemetry\.firstLaunchNotice"/);
-  assert.match(i18n, /"telemetry\.firstLaunchNotice": "本应用默认启用匿名使用统计/);
-  assert.match(i18n, /"telemetry\.firstLaunchNotice": "This app enables anonymous usage statistics/);
+  assert.match(read("app/src/main/assets/www/js/android-i18n-overrides.js"), /"telemetry\.firstLaunchNotice": "本应用默认启用匿名使用统计/);
+  assert.match(read("app/src/main/assets/www/js/android-i18n-overrides.js"), /"telemetry\.firstLaunchNotice": "This app enables anonymous usage statistics/);
   assert.match(i18n, /function tForLocale\(requestedLocale, key, values\)/);
-  assert.match(i18n, /function detectSystemLocale\(\)/);
-  assert.match(i18n, /return supported\.indexOf\(value\) !== -1 \? value : detectSystemLocale\(\)/);
-  assert.match(i18n, /function syncNativeLocale\(\)/);
-  assert.match(i18n, /androidAbout\.setLocale\(locale\)/);
+  assert.match(read("app/src/main/assets/www/js/android-i18n-overrides.js"), /defaultLocale: function/);
+  assert.match(i18n, /return supported\.indexOf\(value\) !== -1 \? value : defaultLocale\(\)/);
+  assert.match(read("app/src/main/assets/www/js/android-i18n-overrides.js"), /afterDocument: function/);
+  assert.match(read("app/src/main/assets/www/js/android-i18n-overrides.js"), /androidAbout\.setLocale\(locale\)/);
   assert.match(notice, /localStorage\.setItem\(STORAGE_KEY, "1"\)/);
   assert.match(notice, /function systemLocale\(\)/);
   assert.match(notice, /tForLocale\(systemLocale\(\), key\)/);
@@ -162,8 +162,8 @@ test("language toggle keeps its label and value nodes for runtime localization",
   assert.match(html, /id="languageToggle"[\s\S]*?<span[^>]*data-i18n="menu\.language"[^>]*>语言<\/span>/);
   assert.match(html, /<strong id="languageToggleValue"[^>]*data-i18n="language\.switch">EN<\/strong>/);
   assert.match(html, /src="js\/back-handler\.js\?v=[^"]+"/);
-  assert.match(i18n, /getElementById\("languageToggleValue"\)/);
-  assert.doesNotMatch(i18n, /toggle\.textContent\s*=/);
+  assert.match(read("app/src/main/assets/www/js/android-i18n-overrides.js"), /getElementById\("languageToggleValue"\)/);
+  assert.match(i18n, /platform\.renderToggle/);
   assert.match(backHandler, /DivinationUiBack/);
 });
 

@@ -5,6 +5,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
+  var activeController = null;
+
   var fallbackI18n = null;
   var fallbackStats = null;
   if (typeof require === "function") {
@@ -1337,6 +1339,12 @@
       }
     }
 
+    function handleBack() {
+      if (!elements.dialog || !elements.dialog.open) return false;
+      closeDialog();
+      return true;
+    }
+
     function setQuestionExpanded(expanded) {
       elements.questionToggle.setAttribute("aria-expanded", String(expanded));
       elements.questionPanel.inert = !expanded;
@@ -1757,7 +1765,7 @@
         return false;
       });
 
-    return {
+    var controller = {
       resetQuestion: resetQuestion,
       updateSaveAvailability: updateSaveAvailability,
       saveCompletedReading: saveCurrentReading,
@@ -1767,8 +1775,11 @@
       saveFreeformReading: saveFreeformReading,
       saveRecord: saveRecord,
       refresh: refreshList,
-      refreshLanguage: refreshLanguage
+      refreshLanguage: refreshLanguage,
+      handleBack: handleBack
     };
+    activeController = controller;
+    return controller;
   }
 
   return {
@@ -1777,6 +1788,9 @@
     imageModel: imageModel,
     createSerialTaskQueue: createSerialTaskQueue,
     calculateFreeformPreviewLayout: calculateFreeformPreviewLayout,
-    canRenderActualSpread: canRenderActualSpread
+    canRenderActualSpread: canRenderActualSpread,
+    handleBack: function () {
+      return activeController ? activeController.handleBack() : false;
+    }
   };
 });

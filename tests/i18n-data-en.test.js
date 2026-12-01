@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const scripts = [
   "js/tarot-data.js",
   "js/mystagogus-data.js",
+  "js/lxxxi-media.js",
   "js/lxxxi-data.js",
   "js/spreads.js"
 ];

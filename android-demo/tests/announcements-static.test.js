@@ -4,6 +4,7 @@ var assert = require("node:assert/strict");
 var fs = require("node:fs");
 var path = require("node:path");
 var test = require("node:test");
+var vm = require("node:vm");
 
 var demoRoot = path.resolve(__dirname, "..");
 var repoRoot = path.resolve(demoRoot, "..");
@@ -32,7 +33,14 @@ test("Android page loads the guarded web module without sharing native-owned fil
   var syncScript = read("tools/sync-public-announcements.mjs");
   assert.match(html, /src="js\/announcements\.js/);
   assert.doesNotMatch(html, /id="announcementOpenBtn"|id="announcementDialog"/);
-  assert.doesNotMatch(i18n, /"announcement\.open"|"announcement\.openAction"/);
+  var context = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(androidWebRoot, "js", "android-i18n-overrides.js"), "utf8"), context);
+  vm.runInContext(i18n, context);
+  ["zh-CN", "en"].forEach(function (locale) {
+    ["announcement.open", "announcement.openAction"].forEach(function (key) {
+      assert.equal(context.DivinationI18n.tForLocale(locale, key), key);
+    });
+  });
   assert.match(syncScript, /EXCLUDED_PATH_PREFIXES/);
   var allowList = syncScript.match(/export const SHARED_FILES = Object\.freeze\(\[[\s\S]*?\]\);/)[0];
   assert.doesNotMatch(allowList, /lxxxi-data\.js|assets\/qv|LXXXI_SOURCE|LxxxiVault|占卜小程序/i);

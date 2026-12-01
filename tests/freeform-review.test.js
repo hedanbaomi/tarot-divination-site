@@ -84,7 +84,7 @@ test("未翻开的牌不向辅助技术暴露牌名，可以用键盘翻面", fu
 test("M 牌和 LXXXI 在自由桌面上也使用自己的牌背", function () {
   assert.match(app, /createBackArtImage\("spread-card-back-img"\)/);
   assert.match(app, /MYSTAGOGUS_BACK/);
-  assert.match(app, /LXXXI_BACK/);
+  assert.match(app, /getLxxxiBackImage\(\)/);
   assert.match(app, /spread-card-back-m/);
   assert.match(app, /spread-card-back-lxxxi/);
 });

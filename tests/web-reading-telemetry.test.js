@@ -26,8 +26,13 @@ function harness(platform = "web") {
     target: 3, buildPile() {}, renderSpreadCards() {}, renderDeckSpread() {}, renderSpreadMeta() {}, renderResults() {},
     DivinationWebTelemetry: { isEnabled: () => true, logReadingCompleted: (...args) => calls.push(args) }
   };
-  context.androidTelemetry = context.DivinationWebTelemetry;
+  context.document = { documentElement: { dataset: { platform } } };
+  if (platform === "android") {
+    context.androidTelemetry = context.DivinationWebTelemetry;
+    context.DivinationWebTelemetry = { isEnabled() { assert.fail("Android used Web telemetry"); } };
+  }
   vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../js/platform.js"), "utf8"), context);
   vm.runInContext(extract(source, "resetDeck", "getOrientationLabel") +
     extract(source, "revealEntry", "removeEntry") +
     extract(source, "revealAll", "renderSpreadMeta"), context);
@@ -109,4 +114,19 @@ test("optional or failed telemetry never interrupts Reveal All", () => {
   c.readingReported = false;
   c.DivinationWebTelemetry = { isEnabled() { throw Error("blocked"); } };
   assert.doesNotThrow(() => c.revealAll());
+});
+
+test("platform marker and host bridge select Android and delegate back at call time", () => {
+  const platformJs = fs.readFileSync(path.join(__dirname, "../js/platform.js"), "utf8");
+  for (const [marker, bridge, expected] of [[undefined, false, "web"], ["android", false, "android"], [undefined, true, "android"]]) {
+    const page = { document: { documentElement: { dataset: { platform: marker } } } };
+    if (bridge) page.androidAbout = {};
+    vm.runInNewContext(platformJs, page);
+    assert.equal(page.DivinationPlatform.name, expected);
+    if (expected === "android") {
+      assert.equal(page.DivinationApp.handleBack(), false);
+      page.DivinationUiBack = { handleBack: () => true };
+      assert.equal(page.DivinationApp.handleBack(), true);
+    }
+  }
 });

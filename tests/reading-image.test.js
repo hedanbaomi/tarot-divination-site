@@ -26,6 +26,7 @@ function harness(fetch, config = {}) {
   const sandbox = {
     document: { createElement: () => canvas }, location: { href: config.location || "https://example.test/classic.html" },
     __qMediaBase: config.mediaBase,
+    QuareiaLxxxiMedia: config.mediaBase ? require("../android-demo/app/src/main/assets/www/js/lxxxi-media.js") : require("../js/lxxxi-media.js"),
     URL, Blob, AbortController, setTimeout: config.setTimeout || setTimeout, clearTimeout,
     createImageBitmap: config.createImageBitmap || (async () => ({ width: 200, height: 100, close() {} })),
     Image: config.Image,
@@ -172,6 +173,9 @@ test("only known image paths are accepted", () => {
   const t = harness().api._test;
   assert.ok(t.trustedUrl("assets/cards/m/m-01.jpeg"));
   assert.ok(t.trustedUrl("https://assets.luotianyi.fun/tarot-divination-site/lxxxi/v1/cards/lxxxi-06.webp"));
+  const android = harness(null, { location: "https://appassets.androidplatform.net/assets/www/", mediaBase: "https://appassets.androidplatform.net/_m/fixture" }).api._test;
+  assert.equal(android.trustedUrl("https://assets.luotianyi.fun/tarot-divination-site/lxxxi/v1/cards/lxxxi-06.webp"), "");
+  assert.ok(android.trustedUrl("https://appassets.androidplatform.net/_m/fixture/lxxxi-06"));
   for (const url of ["https://evil.test/assets/cards/major-00.jpeg", "assets/cards/major-00.jpeg?q=private", "https://assets.luotianyi.fun/other.webp", "https://assets.luotianyi.fun/tarot-divination-site/lxxxi/v1/cards/lxxxi-82.webp", "data:image/png;base64,AA"]) {
     assert.equal(t.trustedUrl(url), "");
   }

@@ -1143,6 +1143,7 @@ test("loads cleanly as a pure browser UMD global without CommonJS and rejects fo
   var scripts = [
     "js/tarot-data.js",
     "js/mystagogus-data.js",
+    "js/lxxxi-media.js",
     "js/lxxxi-data.js",
     "js/history-records.js",
     "js/history-store.js",

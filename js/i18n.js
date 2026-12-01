@@ -4,6 +4,7 @@
   var STORAGE_KEY = "quareia-divination-locale";
   var DEFAULT_LOCALE = "zh-CN";
   var supported = ["zh-CN", "en"];
+  var platform = global.QuareiaI18nPlatform || {};
   var initialized = false;
   var locale = readStoredLocale();
 
@@ -1655,6 +1656,8 @@
     }
   };
 
+  if (typeof platform.applyCatalogues === "function") platform.applyCatalogues(messages);
+
   if (global.QuareiaClassicMessages) {
     supported.forEach(function (lang) {
       Object.assign(messages[lang], global.QuareiaClassicMessages[lang]);
@@ -1664,10 +1667,14 @@
   function readStoredLocale() {
     try {
       var value = global.localStorage && global.localStorage.getItem(STORAGE_KEY);
-      return supported.indexOf(value) !== -1 ? value : DEFAULT_LOCALE;
+      return supported.indexOf(value) !== -1 ? value : defaultLocale();
     } catch (_error) {
-      return DEFAULT_LOCALE;
+      return defaultLocale();
     }
+  }
+
+  function defaultLocale() {
+    return typeof platform.defaultLocale === "function" ? platform.defaultLocale() : DEFAULT_LOCALE;
   }
 
   function interpolate(template, values) {
@@ -1680,6 +1687,15 @@
     var catalogue = messages[locale] || messages[DEFAULT_LOCALE];
     var fallback = messages[DEFAULT_LOCALE][key];
     return interpolate(Object.prototype.hasOwnProperty.call(catalogue, key) ? catalogue[key] : (fallback || key), values);
+  }
+
+  function tForLocale(requestedLocale, key, values) {
+    var normalized = String(requestedLocale || "").toLowerCase().indexOf("zh") === 0 ? "zh-CN" : "en";
+    var previous = locale;
+    locale = normalized;
+    var result = t(key, values);
+    locale = previous;
+    return result;
   }
 
   function field(value, key) {
@@ -1709,11 +1725,13 @@
       element.setAttribute("title", t(element.getAttribute("data-i18n-title")));
     });
     var toggle = document.getElementById("languageToggle");
+    if (typeof platform.renderToggle === "function") platform.renderToggle(document, toggle, t);
+    else if (toggle) toggle.textContent = t("language.switch");
     if (toggle) {
-      toggle.textContent = t("language.switch");
       toggle.setAttribute("aria-label", t("language.switchLabel"));
       toggle.setAttribute("lang", locale === "en" ? "zh-CN" : "en");
     }
+    if (typeof platform.afterDocument === "function") platform.afterDocument(locale, STORAGE_KEY, supported);
   }
 
   function setLocale(nextLocale) {
@@ -1748,6 +1766,7 @@
     getLocale: function () { return locale; },
     isEnglish: function () { return locale === "en"; },
     t: t,
+    tForLocale: tForLocale,
     field: field,
     applyDocument: applyDocument,
     setLocale: setLocale,
