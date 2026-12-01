@@ -37,6 +37,9 @@ html[data-theme="celestial"] {
   --shadow: 0 10px 28px rgba(2, 4, 14, 0.55);
   --glow-gold: 0 0 18px rgba(var(--accent-rgb), 0.22);
   --radius: 14px;
+  --dialog-padding: 18px;
+  --dialog-radius: 18px;
+  --layer-expanded-card: 500;
   --tap: 44px;
   --font-display: "Cinzel", "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
   --font-body: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
@@ -1449,7 +1452,7 @@ html[data-theme="parchment"] .setting-group select {
 .spread-card.revealed,
 .spread-card.revealed .spread-card-flip { cursor: pointer; }
 .spread-card.revealed.meaning-visible {
-  z-index: 500 !important;
+  z-index: var(--layer-expanded-card) !important;
   transform: translate(var(--position-offset-x, 0), var(--position-offset-y, 0))
     rotate(var(--position-rotation, 0deg)) scale(1.55);
   filter: none;
@@ -2298,6 +2301,7 @@ body.choice-open { overflow: hidden; }
   padding-inline: 16px;
 }
 
+.history-dialog,
 .announcement-dialog {
   width: min(720px, calc(100vw - 24px));
   max-width: 720px;
@@ -2307,24 +2311,27 @@ body.choice-open { overflow: hidden; }
   color: var(--text-primary);
   background: var(--dialog-bg);
   border: 1px solid var(--accent-border);
-  border-radius: 18px;
+  border-radius: var(--dialog-radius);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7), var(--glow-gold);
   overflow: hidden;
 }
 
+.history-dialog::backdrop,
 .announcement-dialog::backdrop {
   background: rgba(2, 4, 14, 0.78);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 
+.history-dialog-shell,
 .announcement-dialog-shell {
   max-height: min(88vh, 820px);
-  padding: 18px;
+  padding: var(--dialog-padding);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
+.history-dialog-header,
 .announcement-dialog-header {
   display: flex;
   align-items: flex-start;
@@ -2417,6 +2424,7 @@ body.choice-open { overflow: hidden; }
 }
 
 @media (max-width: 480px) {
+  .history-dialog,
   .announcement-dialog {
     width: 100vw;
     max-width: none;
@@ -2425,12 +2433,13 @@ body.choice-open { overflow: hidden; }
     border-right: 0;
     border-bottom: 0;
     border-left: 0;
-    border-radius: 18px 18px 0 0;
+    border-radius: var(--dialog-radius) var(--dialog-radius) 0 0;
   }
 
+  .history-dialog-shell,
   .announcement-dialog-shell {
     max-height: calc(100dvh - env(safe-area-inset-top));
-    padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+    padding: 16px 14px calc(var(--dialog-padding) + env(safe-area-inset-bottom));
   }
 }
 
@@ -2614,36 +2623,6 @@ body.choice-open { overflow: hidden; }
   .reading-question-panel { transition: none; }
 }
 
-.history-dialog {
-  width: min(720px, calc(100vw - 24px));
-  max-width: 720px;
-  max-height: min(88vh, 820px);
-  margin: auto;
-  padding: 0;
-  color: var(--text-primary);
-  background: var(--dialog-bg);
-  border: 1px solid var(--accent-border);
-  border-radius: 18px;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7), var(--glow-gold);
-  overflow: hidden;
-}
-.history-dialog::backdrop {
-  background: rgba(2, 4, 14, 0.78);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-.history-dialog-shell {
-  max-height: min(88vh, 820px);
-  padding: 18px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.history-dialog-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
 .history-dialog-kicker {
   margin-bottom: 2px;
   color: var(--text-secondary);
@@ -2831,7 +2810,6 @@ body.choice-open { overflow: hidden; }
   text-align: right;
   overflow-wrap: anywhere;
 }
-.history-detail-summary,
 .history-detail-card {
   padding: 11px 12px;
   background: var(--bg-card);
@@ -2842,8 +2820,7 @@ body.choice-open { overflow: hidden; }
   color: var(--accent-light);
   font-size: 0.82rem;
 }
-.history-detail-card p,
-.history-detail-summary p {
+.history-detail-card p {
   margin-top: 4px;
   color: var(--text-secondary);
   font-size: 0.74rem;
@@ -3374,20 +3351,6 @@ body.choice-open { overflow: hidden; }
   .result-card { grid-template-columns: 52px minmax(0, 1fr); column-gap: 10px; }
   .result-card-image { width: 52px; }
   .result-pair-grid { grid-template-columns: minmax(0, 1fr); }
-  .history-dialog {
-    width: 100vw;
-    max-width: none;
-    max-height: calc(100dvh - env(safe-area-inset-top));
-    margin: auto 0 0;
-    border-right: 0;
-    border-bottom: 0;
-    border-left: 0;
-    border-radius: 18px 18px 0 0;
-  }
-  .history-dialog-shell {
-    max-height: calc(100dvh - env(safe-area-inset-top));
-    padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
-  }
   .history-toolbar { align-items: stretch; flex-direction: column; }
   .history-file-actions {
     display: grid;
@@ -3415,7 +3378,6 @@ body.choice-open { overflow: hidden; }
   .settings-toggle:hover { background: rgba(var(--accent-rgb), 0.06); }
   .position-guide summary:hover { color: var(--accent); }
   .spread-card .remove-btn:hover { filter: brightness(1.12); }
-  .deck-stack:hover .deck-back-1 { transform: translateY(-4px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

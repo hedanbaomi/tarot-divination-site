@@ -13,6 +13,11 @@ var androidHistoryUi = fs.readFileSync(
   path.join(root, "android-demo/app/src/main/assets/www/js/history-ui.js"),
   "utf8"
 );
+var historyDetailUi = fs.readFileSync(path.join(root, "js", "history-detail-ui.js"), "utf8");
+var androidHistoryDetailUi = fs.readFileSync(
+  path.join(root, "android-demo/app/src/main/assets/www/js/history-detail-ui.js"),
+  "utf8"
+);
 var historyRecords = fs.readFileSync(path.join(root, "js", "history-records.js"), "utf8");
 var androidHistoryRecords = fs.readFileSync(
   path.join(root, "android-demo/app/src/main/assets/www/js/history-records.js"),
@@ -49,14 +54,19 @@ test("history edits reading-level questions and reflections and retains backup c
         assert.ok(source.match(new RegExp('<textarea[^>]+id="' + id + '"[^>]*>'))[0].includes('maxlength="' + limit + '"'));
       }
       assert.ok(source.indexOf("js/history-markdown.js") < source.indexOf("js/history-ui.js"));
-      assert.ok(source.indexOf("js/history-stats.js") < source.indexOf("js/history-ui.js"));
+      const uiIndex = source.indexOf("js/history-ui.js");
+      const detailIndex = source.indexOf("js/history-detail-ui.js");
+      const statsIndex = source.indexOf("js/history-stats-ui.js");
+      const statsModelIndex = source.indexOf("js/history-stats.js");
+      assert.ok(detailIndex > 0 && detailIndex < uiIndex);
+      assert.ok(statsModelIndex > 0 && statsModelIndex < statsIndex && statsIndex < uiIndex);
     }
   }
 });
 
 test("question editors and exports have no network or telemetry side effects", function () {
   for (const assets of ["", "android-demo/app/src/main/assets/www"]) {
-    for (const name of ["history-ui", "history-markdown", "history-stats", "history-store", "history-records"]) {
+    for (const name of ["history-ui", "history-detail-ui", "history-stats-ui", "history-markdown", "history-stats", "history-store", "history-records"]) {
       const source = fs.readFileSync(path.join(root, assets, "js", name + ".js"), "utf8");
       assert.doesNotMatch(source, /\b(?:fetch|sendBeacon|XMLHttpRequest|alert|confirm|prompt)\s*\(|\binnerHTML\b|DivinationWebTelemetry|androidTelemetry/);
     }
@@ -144,21 +154,21 @@ test("extreme Free Board history coordinates keep cards readable", function () {
 });
 
 test("Free Board history details show order only and keep spatial rendering dormant", function () {
-  var freeformCardRenderer = historyUi.slice(
-    historyUi.indexOf("function renderFreeformCard"),
-    historyUi.indexOf("function renderFreeformBoard")
+  var freeformCardRenderer = historyDetailUi.slice(
+    historyDetailUi.indexOf("function renderFreeformCard"),
+    historyDetailUi.indexOf("function renderFreeformBoard")
   );
-  var androidFreeformCardRenderer = androidHistoryUi.slice(
-    androidHistoryUi.indexOf("function renderFreeformCard"),
-    androidHistoryUi.indexOf("function renderFreeformBoard")
+  var androidFreeformCardRenderer = androidHistoryDetailUi.slice(
+    androidHistoryDetailUi.indexOf("function renderFreeformCard"),
+    androidHistoryDetailUi.indexOf("function renderFreeformBoard")
   );
-  var detailRenderer = historyUi.slice(
-    historyUi.indexOf("function showDetail"),
-    historyUi.indexOf("async function refreshList")
+  var detailRenderer = historyDetailUi.slice(
+    historyDetailUi.indexOf("function renderDetail"),
+    historyDetailUi.lastIndexOf("  return {")
   );
-  var androidDetailRenderer = androidHistoryUi.slice(
-    androidHistoryUi.indexOf("function showDetail"),
-    androidHistoryUi.indexOf("async function refreshList")
+  var androidDetailRenderer = androidHistoryDetailUi.slice(
+    androidHistoryDetailUi.indexOf("function renderDetail"),
+    androidHistoryDetailUi.lastIndexOf("  return {")
   );
 
   assert.ok(freeformCardRenderer.length > 0);
@@ -220,12 +230,12 @@ test("Android history export uses the system save picker and reports completion"
   assert.equal(historyUiApi.canRenderActualSpread(presetRecord, threeCard), true);
   assert.equal(historyUiApi.canRenderActualSpread(freeformRecord, threeCard), false);
   assert.equal(historyUiApi.canRenderActualSpread(presetRecord, null), false);
-  assert.match(historyUi, /history-actual-layout-btn/);
-  assert.match(historyUi, /renderActualSpreadBoard\(record, spread\)/);
-  assert.match(historyUi, /classList\.toggle\("meaning-visible"\)/);
-  assert.match(androidHistoryUi, /history-actual-layout-btn/);
-  assert.match(androidHistoryUi, /renderActualSpreadBoard\(record, spread\)/);
-  assert.match(androidHistoryUi, /classList\.toggle\("meaning-visible"\)/);
+  assert.match(historyDetailUi, /history-actual-layout-btn/);
+  assert.match(historyDetailUi, /renderActualSpreadBoard\(record, spread\)/);
+  assert.match(historyDetailUi, /classList\.toggle\("meaning-visible"\)/);
+  assert.match(androidHistoryDetailUi, /history-actual-layout-btn/);
+  assert.match(androidHistoryDetailUi, /renderActualSpreadBoard\(record, spread\)/);
+  assert.match(androidHistoryDetailUi, /classList\.toggle\("meaning-visible"\)/);
 });
 
 function historyDom() {
@@ -292,9 +302,11 @@ function historyDom() {
   };
   FakeElement.prototype.querySelectorAll = function (selector) {
     var out = [];
+    var attribute = selector.startsWith("[") && selector.endsWith("]") ? selector.slice(1, -1) : null;
     function visit(node) {
       node.children.forEach(function (child) {
-        if (selector.charAt(0) === "." && child.classList.contains(selector.slice(1))) {
+        if ((selector.charAt(0) === "." && child.classList.contains(selector.slice(1))) ||
+            (attribute && child.getAttribute(attribute) !== null)) {
           out.push(child);
         }
         visit(child);
@@ -306,6 +318,8 @@ function historyDom() {
 
   var ids = [
     "historyOpenBtn", "historySaveStatus", "historyDialog", "historyCloseBtn",
+    "historyTabs", "historyTabList", "historyTabStats", "historyListView", "historyStatsView",
+    "historyStatsBody", "historyStatsPeriods",
     "historyDeckFilter", "historyExportBtn", "historyImportInput", "historyImportLabel",
     "historyActionStatus", "historyList", "historyEmpty", "historyDetail",
     "historyDetailTitle", "historyDetailBody", "historyBackBtn", "historyDeleteBtn",
@@ -332,6 +346,62 @@ function historyDom() {
   };
   return { document: document, elements: byIdMap };
 }
+
+test("stats interactions keep filters and list navigation in sync", async function () {
+  const { document, elements } = historyDom();
+  const previousDocument = globalThis.document;
+  const cards = Array.from({ length: 12 }, (_, index) => ({
+    cardId: "major-" + String(index).padStart(2, "0"), cardNumber: index, cardName: "Card " + index
+  }));
+  const recent = { id: "recent", deckType: "tarot", spreadName: "Recent", createdAt: new Date().toISOString(), cards };
+  const older = { id: "older", deckType: "tarot", spreadName: "Older", createdAt: "2000-01-01T00:00:00.000Z", cards };
+  const periodButton = document.createElement("button");
+  periodButton.setAttribute("data-stats-period", "30d");
+  elements.historyStatsPeriods.appendChild(periodButton);
+  let filterFocused = false;
+  elements.historyCardFilter.focus = () => { filterFocused = true; };
+  globalThis.document = document;
+
+  try {
+    const controller = historyUiApi.init({ store: {
+      open: async () => {},
+      listRecords: async () => [recent, older]
+    } });
+    await controller.refresh();
+    elements.historyTabStats.click();
+    assert.equal(elements.historyStatsView.hidden, false);
+    assert.equal(elements.historyListView.hidden, true);
+    assert.equal(elements.historyTabStats.getAttribute("aria-selected"), "true");
+
+    periodButton.closest = () => periodButton;
+    elements.historyStatsPeriods.listeners.click[0]({ target: periodButton });
+    assert.equal(periodButton.getAttribute("aria-pressed"), "true");
+
+    const body = elements.historyStatsBody;
+    body.querySelector(".history-stats-cat-row").click();
+    assert.equal(body.querySelector(".history-stats-cat-row").getAttribute("aria-pressed"), "true");
+    assert.ok(body.querySelector(".history-stats-filter-tag"));
+    assert.equal(body.querySelectorAll(".history-stats-card-row").length, 10);
+    body.querySelector(".history-stats-more-btn").click();
+    assert.equal(body.querySelectorAll(".history-stats-card-row").length, 12);
+    body.querySelector("[data-view-card-records]").click();
+
+    assert.equal(elements.historyStatsView.hidden, true);
+    assert.equal(elements.historyListView.hidden, false);
+    assert.equal(elements.historyDeckFilter.value, "tarot");
+    assert.equal(elements.historyCardFilter.hidden, false);
+    assert.equal(filterFocused, true);
+    assert.equal(elements.historyList.children.length, 1);
+    assert.equal(elements.historyList.querySelector(".history-record-title").textContent, "Recent");
+
+    elements.historyCardFilter.click();
+    assert.equal(elements.historyDeckFilter.value, "all");
+    assert.equal(elements.historyCardFilter.hidden, true);
+    assert.equal(elements.historyList.children.length, 2);
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
 
 test("Actual Layout board reconstructs coordinates, flips to card meaning, preserves state across locale switch, and skips Free Board", async function () {
   var spreads = require("../js/spreads.js");

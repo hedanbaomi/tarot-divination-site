@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const scripts = ["tarot-data", "mystagogus-data", "lxxxi-media", "lxxxi-data", "spreads", "i18n-data-en", "i18n", "history-markdown", "history-ui"];
+const scripts = ["tarot-data", "mystagogus-data", "lxxxi-media", "lxxxi-data", "spreads", "i18n-data-en", "i18n", "history-markdown", "history-detail-ui", "history-stats-ui", "history-ui"];
 function load(assets = root) {
   const context = vm.createContext({});
   scripts.forEach((name) => {

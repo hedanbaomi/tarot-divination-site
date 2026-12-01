@@ -13,6 +13,16 @@ const chatStoreModule = require("../js/ai-chat-store.js");
 const contextModule = require("../js/ai-context.js");
 const skillsModule = require("../js/ai-skills.js");
 
+const AI_SCRIPTS = [
+  "js/ai-providers.js",
+  "js/ai-skills.js",
+  "js/ai-context.js",
+  "js/ai-chat-store.js",
+  "js/ai-settings-ui.js",
+  "js/ai-message-ui.js",
+  "js/ai-ui.js"
+];
+
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
@@ -410,9 +420,12 @@ const REQUIRED_I18N_KEYS = [
 
 function assertAiHtmlContract(label, html) {
   const scripts = Array.from(html.matchAll(/<script\s+src="([^"?]+)/g), m => m[1]);
-  assert.ok(scripts.indexOf("js/card-notes-store.js") >= 0);
-  assert.ok(scripts.indexOf("js/card-notes-store.js") < scripts.indexOf("js/ai-ui.js"));
-  assert.ok(scripts.indexOf("js/ai-context.js") < scripts.indexOf("js/ai-ui.js"));
+  const aiUiIndex = scripts.indexOf("js/ai-ui.js");
+  assert.ok(aiUiIndex >= 0, label + " ai.html must load ai-ui.js");
+  for (const dependency of ["js/card-notes-store.js", ...AI_SCRIPTS.slice(0, -1)]) {
+    const index = scripts.indexOf(dependency);
+    assert.ok(index >= 0 && index < aiUiIndex, label + " ai.html must load " + dependency + " before ai-ui.js");
+  }
   assert.ok(!scripts.includes("js/card-notes.js"), "AI only needs the notes reader");
   const toggle = html.match(/<input[^>]+id="aiIncludeCardNotes"[^>]*>/)[0];
   assert.match(toggle, /type="checkbox"/);
@@ -536,14 +549,7 @@ test("android ai.html, i18n, and shared AI assets stay synchronized with web", (
     assert.notEqual(androidI18n.t(k), k, `Android i18n missing key ${k}`);
   }
 
-  const shared = [
-    "css/ai-chat.css",
-    "js/ai-providers.js",
-    "js/ai-skills.js",
-    "js/ai-context.js",
-    "js/ai-chat-store.js",
-    "js/ai-ui.js"
-  ];
+  const shared = ["css/ai-chat.css", ...AI_SCRIPTS];
   for (const rel of shared) {
     const webFile = path.join(rootDir, rel);
     const androidFile = path.join(androidWwwDir, rel);
@@ -552,8 +558,7 @@ test("android ai.html, i18n, and shared AI assets stay synchronized with web", (
 });
 
 test("AI modules avoid unsafe DOM/eval APIs and markdown renderer neutralizes raw HTML, dangerous schemes, and deep quotes", () => {
-  const aiScripts = ["js/ai-providers.js", "js/ai-skills.js", "js/ai-context.js", "js/ai-chat-store.js", "js/ai-ui.js"];
-  for (const rel of aiScripts) {
+  for (const rel of AI_SCRIPTS) {
     const src = fs.readFileSync(path.join(rootDir, rel), "utf8");
     assert.equal(/\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write|\beval\s*\(|new Function\s*\(/.test(src), false,
       `${rel} must not use unsafe DOM/eval APIs`);
