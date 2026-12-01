@@ -13,6 +13,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLAYWRIGHT_VERSION: "1.65.2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "playwright==$PLAYWRIGHT_VERSION"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ env.PLAYWRIGHT_VERSION }}-chromium-headless-${{ runner.os }}-${{ runner.arch }}
+      - run: python -m playwright install --with-deps --only-shell chromium
+      - run: python tools/browser-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-smoke-failure
+          path: ${{ runner.temp }}/browser-smoke-failure/
+          if-no-files-found: ignore
+          retention-days: 3
+
   web-and-contracts:
     runs-on: ubuntu-latest
     steps:
