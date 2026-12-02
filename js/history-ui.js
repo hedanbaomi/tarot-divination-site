@@ -515,14 +515,14 @@
       elements.questionCaption.textContent = t(summary ? "history.question" : "history.addQuestion");
     }
 
-    function resetQuestion() {
+    function resetQuestion(options) {
       tableRecord = null;
       useSavedQuestion = false;
       questionRevision++;
       tableSave = null;
       setStatus(elements.saveStatus, "", false);
       setStatus(elements.readingStatus, "", false);
-      clearQuestionDraft();
+      if (!options || !options.preserveQuestionDraft) clearQuestionDraft();
     }
 
     function clearQuestionDraft() {

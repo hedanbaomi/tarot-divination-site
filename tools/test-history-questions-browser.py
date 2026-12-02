@@ -69,14 +69,49 @@ def scenario(context, base, android, classic, locale, width):
     q, toggle = page.locator('#readingQuestion'), page.locator('#readingQuestionToggle')
     expect(toggle).to_have_attribute('aria-expanded', 'false')
     toggle.click()
-    q.fill('draft before reset')
-    page.locator('#shuffleBtn').click()
+    preset_question = MARKER + ' before the first card'
+    shuffle = page.locator('#shuffleBtn')
+    shuffling = page.locator('#deckSpread.is-shuffling')
+
+    page.evaluate("""() => {
+        window.completedShuffles = 0;
+        window.addEventListener('quareia:shuffled', () => window.completedShuffles++);
+    }""")
+
+    def wait_for_shuffle(count):
+        page.wait_for_function('n => window.completedShuffles === n', arg=count)
+        shuffling.wait_for(state='detached', timeout=12000)
+
+    q.fill(preset_question)
+    shuffle.click()
+    wait_for_shuffle(1)
+    expect(q).to_have_value(preset_question)
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+
+    page.locator('#deckSpread .deck-card').first.press('Enter')
+    placed = page.locator('#spreadGrid .spread-card-flip')
+    expect(placed).to_have_count(1)
+    placed.evaluate('el => window.firstPlaced = el')
+    shuffle.click()
+    page.locator('#confirmCancelBtn').click()
+    expect(q).to_have_value(preset_question)
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    assert placed.evaluate('el => el === window.firstPlaced')
+
+    shuffle.click()
+    page.locator('#confirmProceedBtn').click()
+    wait_for_shuffle(2)
+    expect(placed).to_have_count(0)
     expect(q).to_have_value('')
     expect(toggle).to_have_attribute('aria-expanded', 'false')
 
-    shuffling = page.locator("#deckSpread.is-shuffling")
-    shuffling.wait_for(state="attached")
-    shuffling.wait_for(state="detached", timeout=12000)
+    toggle.click()
+    q.fill(preset_question)
+    toggle.click()
+    shuffle.click()
+    wait_for_shuffle(3)
+    expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(page.locator('#readingQuestionSummary')).to_have_text(preset_question)
     for _ in range(3):
         page.locator('#deckSpread .deck-card').first.press('Enter')
     page.locator('#revealBtn').click()
@@ -90,7 +125,7 @@ def scenario(context, base, android, classic, locale, width):
 
     open_history()
     page.locator('.history-record-open').click()
-    expect(page.locator('#historyQuestionText')).to_be_hidden()
+    expect(page.locator('#historyQuestionText')).to_have_text(preset_question)
     page.locator('#historyEditQuestionBtn').click()
     page.locator('#historyQuestionInput').fill(MARKER + ' later')
     page.locator('#historySaveQuestionBtn').click()

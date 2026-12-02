@@ -586,6 +586,14 @@ test("queued autosaves capture the original question and preserve a newer board 
     assert.equal(stored[0].question, "First question");
     assert.equal(input.value, "  First question  ");
 
+    // A reset that keeps the draft must still detach the previous board's queued save.
+    pending = controller.saveRecord({});
+    await new Promise(resolve => setImmediate(resolve));
+    controller.resetQuestion({ preserveQuestionDraft: true });
+    release();
+    await pending;
+    assert.equal(input.value, "  First question  ");
+
     pending = controller.saveRecord({});
     await new Promise(resolve => setImmediate(resolve));
     input.value = "Edited while saving";
