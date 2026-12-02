@@ -449,8 +449,8 @@
   }
 
   // Full reset: rebuild pile and clear the spread.
-  function resetDeck(order) {
-    if (historyUiController) historyUiController.resetQuestion();
+  function resetDeck(order, options) {
+    if (historyUiController) historyUiController.resetQuestion(options);
     if (isFreeform()) {
       if (freeBoardUi && typeof freeBoardUi.reconfigure === "function") {
         freeBoardUi.reconfigure(freeBoardContext());
@@ -1580,7 +1580,7 @@
     // Freeze the order on release. Keeping the reading discards this candidate.
     var order = shuffle(allDecksForFreeBoard()[deckType]);
     if (!(await confirmIfSpread(t("confirm.shuffle")))) return false;
-    resetDeck(order);
+    resetDeck(order, { preserveQuestionDraft: spread.length === 0 });
     globalThis.dispatchEvent(new CustomEvent("quareia:shuffled"));
     return true;
   }

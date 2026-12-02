@@ -147,6 +147,14 @@ def bounds(browser, base, android=False):
                     fits(page, "#settingsPanel")
                     page.keyboard.press("Escape")
                     expect(page.locator("#settingsPanel")).to_be_hidden()
+                question = "Question entered before shuffling"
+                page.locator("#readingQuestionToggle").click()
+                page.locator("#readingQuestion").fill(question)
+                page.evaluate("window.addEventListener('quareia:shuffled', () => window.shuffleCompleted = true, { once: true })")
+                page.locator("#shuffleBtn").click()
+                page.wait_for_function("window.shuffleCompleted === true")
+                page.locator("#deckSpread.is-shuffling").wait_for(state="detached")
+                expect(page.locator("#readingQuestion")).to_have_value(question)
                 for _ in range(3):
                     page.locator("#deckSpread .deck-card").first.press("Enter")
                 page.locator("#revealBtn").click()
@@ -158,7 +166,7 @@ def bounds(browser, base, android=False):
                 fits(page)
                 expect(page.locator("#historySaveStatus")).to_have_text(page.evaluate("DivinationI18n.t('history.saved')"), timeout=15000)
                 records = page.evaluate("async () => DivinationHistoryStore.createStore().listRecords('all')")
-                assert records and len(records[0]["cards"]) == 3, records
+                assert records and len(records[0]["cards"]) == 3 and records[0].get("question") == question, records
                 if android:
                     page.locator("#menuToggle").click()
                 page.locator("#historyOpenBtn").click()
