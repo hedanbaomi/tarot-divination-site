@@ -2562,6 +2562,28 @@ body.choice-open { overflow: hidden; }
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.history-review {
+  align-items: center;
+  margin-bottom: 12px;
+}
+.history-review button, .history-review-item .btn-mini {
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+.history-review .btn-mini { margin-inline-start: auto; }
+.history-review-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.history-review-item .btn-mini { flex: none; }
+@media (max-width: 480px) {
+  .history-review-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
 .history-reflection-badge {
   color: var(--accent-light);
   font-size: .75rem;
