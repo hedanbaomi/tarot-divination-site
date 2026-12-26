@@ -68,6 +68,10 @@
     var tableSave = null;
     var editingField = null;
     var cardFilter = null;
+    var reviewFilter = "all";
+    var reviewButtons = {};
+    var resetFilters = button("", "btn-mini");
+    var visibleRecords = [];
     var useSavedQuestion = false;
     var listRevision = 0;
     var activeTab = "list";
@@ -93,6 +97,8 @@
       statsPeriods: byId("historyStatsPeriods"),
       statsBody: byId("historyStatsBody"),
       search: byId("historySearch"),
+      review: byId("historyReview"),
+      resultCount: byId("historyResultCount"),
       cardFilter: byId("historyCardFilter"),
       readingStatus: byId("readingActionStatus"),
       clearReflection: byId("historyClearReflection"),
@@ -140,6 +146,7 @@
           period: summary.period, cutoffMs: summary.cutoffMs, previousDeck: previousDeck
         };
         setDeckFilter(entry.deckType);
+        reviewFilter = "all";
         elements.search.value = "";
         renderList();
         elements.cardFilter.focus();
@@ -200,6 +207,7 @@
 
     function setUnavailable() {
       available = false;
+      if (elements.review) elements.review.hidden = true;
       if (elements.importLabel) {
         elements.importLabel.setAttribute("aria-disabled", "true");
         elements.importLabel.classList.add("is-disabled");
@@ -305,10 +313,28 @@
         });
     }
 
+    function filterByReview(matches, canReset) {
+      if (!elements.review) return matches;
+      var done = matches.filter(function (record) { return record.reflection; }).length;
+      var counts = { all: matches.length, pending: matches.length - done, done: done };
+      elements.review.hidden = !allRecords.length || !available;
+      Object.keys(reviewButtons).forEach(function (key) {
+        var control = reviewButtons[key];
+        control.textContent = t(control.dataset.label, { count: counts[key] });
+        control.classList.toggle("is-active", key === reviewFilter);
+        control.setAttribute("aria-pressed", String(key === reviewFilter));
+      });
+      resetFilters.hidden = !canReset && reviewFilter === "all";
+      resetFilters.textContent = t("history.resetFilters");
+      elements.resultCount.textContent = t("history.resultCount", { count: counts[reviewFilter] });
+      if (reviewFilter === "all") return matches;
+      return matches.filter(function (record) { return Boolean(record.reflection) === (reviewFilter === "done"); });
+    }
+
     function renderList() {
       var deck = elements.filter.value;
       var query = elements.search.value.trim().toLocaleLowerCase();
-      var records = allRecords.filter(function (record) {
+      var matches = allRecords.filter(function (record) {
         return (!deck || deck === "all" || deck === record.deckType) &&
           (!cardFilter || statsApi.matchesCardFilter(record, cardFilter)) && matchesSearch(record, query);
       });
@@ -322,11 +348,17 @@
         elements.cardFilter.textContent = label + " ×";
         elements.cardFilter.setAttribute("aria-label", t("history.clearCardFilter", { filter: label }));
       }
+      var records = filterByReview(matches, query || cardFilter || (deck && deck !== "all"));
+      visibleRecords = records;
       updateSelectionActions();
       showListView();
       elements.list.replaceChildren();
       elements.empty.hidden = records.length !== 0;
-      elements.empty.textContent = t(allRecords.length ? "history.noMatches" : "history.empty");
+      var emptyKey = allRecords.length ? "history.noMatches" : "history.empty";
+      if (matches.length && !records.length) {
+        emptyKey = reviewFilter === "pending" ? "history.reviewComplete" : "history.noReflections";
+      }
+      elements.empty.textContent = t(emptyKey);
       records.forEach(function (record) {
         var item = document.createElement("li");
         item.className = "history-list-item";
@@ -368,6 +400,16 @@
           });
         }
         item.appendChild(openButton);
+        if (!selecting && reviewFilter === "pending") {
+          item.classList.add("history-review-item");
+          var write = button(t("history.addReflection"), "btn-mini");
+          write.setAttribute("aria-label", write.textContent + " · " + heading.textContent + " · " + meta.textContent);
+          write.addEventListener("click", function () {
+            openButton.click();
+            noteEditors.reflection.edit.click();
+          });
+          item.appendChild(write);
+        }
         elements.list.appendChild(item);
       });
     }
@@ -472,6 +514,7 @@
       restoreFocusTo = document.activeElement;
       selecting = false;
       selectedIds.clear();
+      reviewFilter = "all";
       elements.search.value = "";
       statsDeck = null;
       statsDeckUserPicked = false;
@@ -882,6 +925,28 @@
       renderList();
     });
     elements.search.addEventListener("input", renderList);
+    if (elements.review) {
+      var labels = { all: "history.reviewAll", pending: "history.reviewPending", done: "history.reviewDone" };
+      Object.keys(labels).forEach(function (key) {
+        var control = button("", "history-stats-pill");
+        control.dataset.review = key;
+        control.dataset.label = labels[key];
+        control.addEventListener("click", function () {
+          reviewFilter = key;
+          renderList();
+        });
+        reviewButtons[key] = elements.review.appendChild(control);
+      });
+      resetFilters.addEventListener("click", function () {
+        cardFilter = null;
+        setDeckFilter("all");
+        elements.search.value = "";
+        reviewFilter = "all";
+        renderList();
+        elements.search.focus();
+      });
+      elements.review.appendChild(resetFilters);
+    }
     elements.select.addEventListener("click", function () {
       selecting = !selecting;
       selectedIds.clear();
@@ -897,7 +962,16 @@
       if (selectedRecord) exportMarkdown([selectedRecord]);
     });
     elements.back.addEventListener("click", function () {
-      refreshList().then(function () { elements.filter.focus(); });
+      var id = selectedRecordId;
+      var previous = visibleRecords.findIndex(function (record) { return record.id === id; });
+      refreshList().then(function () {
+        if (!elements.dialog.open || selectedRecordId || activeTab !== "list") return;
+        var current = visibleRecords.findIndex(function (record) { return record.id === id; });
+        var index = current < 0 ? Math.min(previous, visibleRecords.length - 1) : current;
+        var item = elements.list.children[index];
+        var target = item && item.querySelector(".history-record-open");
+        (target || (elements.review && !elements.review.hidden && reviewButtons[reviewFilter]) || elements.search).focus();
+      });
     });
     elements.deleteButton.addEventListener("click", deleteSelected);
     elements.clear.addEventListener("click", clearAll);

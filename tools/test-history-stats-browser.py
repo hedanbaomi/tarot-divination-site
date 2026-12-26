@@ -8,9 +8,47 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 
+class HistoryServer(ThreadingHTTPServer):
+    # As in browser-smoke.py, allow the burst of parallel scripts on a fresh page.
+    request_queue_size = 128
+
+
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+
+def check_review_queue(page):
+    pending = page.locator('[data-review="pending"]')
+    done = page.locator('[data-review="done"]')
+    rows = page.locator(".history-record-open")
+    write = page.locator(".history-review-item .btn-mini")
+    editor = page.locator("#historyReflectionInput")
+    pending.press("Enter")
+    expect(pending).to_have_attribute("aria-pressed", "true")
+    expect(write).to_have_count(6)
+    write.nth(1).click()
+    expect(editor).to_be_focused()
+    editor.fill("discard this note")
+    page.locator("#historyCancelReflection").click()
+    page.locator("#historyBackBtn").click()
+    expect(rows.nth(1)).to_be_focused()
+    write.nth(1).press("Enter")
+    expect(editor).to_have_value("")
+    editor.fill("synthetic reflection")
+    page.locator("#historySaveReflection").click()
+    expect(page.locator("#historyReflectionText")).to_have_text("synthetic reflection")
+    page.locator("#historyBackBtn").click()
+    expect(rows).to_have_count(5)
+    expect(rows.nth(1)).to_be_focused()
+    expect(done).to_contain_text("1")
+    page.locator("#historySearch").fill("SYNTHETIC REFLECTION")
+    expect(rows).to_have_count(0)
+    done.click()
+    expect(rows).to_have_count(1)
+    page.locator("#historyReview .btn-mini").click()
+    expect(rows).to_have_count(6)
+    expect(page.locator("#historySearch")).to_be_focused()
 
 
 def scenario(browser, base, android, classic, width, locale, capture_dir=None):
@@ -105,6 +143,7 @@ def scenario(browser, base, android, classic, width, locale, capture_dir=None):
             page.locator("#menuToggle").click()
         page.locator("#historyOpenBtn").click()
         expect(page.locator("#historyList .history-list-item")).to_have_count(6)
+        check_review_queue(page)
 
         page.locator("#historyTabStats").click()
         expect(page.locator("#historyStatsView")).to_be_visible()
@@ -193,7 +232,7 @@ def main():
     if args.android:
         root /= "android-demo/app/src/main/assets/www"
     capture_dir = Path(args.capture_dir) if args.capture_dir else None
-    with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server:
+    with HistoryServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(root))) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as pw, pw.chromium.launch(channel="chrome") as browser:
