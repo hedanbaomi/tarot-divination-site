@@ -2253,39 +2253,8 @@ test("Review 3 Fix #2: aiChats-only restore fails closed with history_check_fail
   assert.equal((await envReject.adapters.aiChatStore.listConversations({ archived: "all" })).length, 1);
 });
 
-test("Review 3 Fix #3: deleting original colliding local reading before re-restore reuses reading-remap-* with zero duplicate and preserves AI links", async function () {
-  var localReading = makePresetRecord("shared", "2026-11-01T10:00:00.000Z", {
-    question: "Local Hierophant",
-    cards: [{
-      cardId: "major-05",
-      cardNumber: "5",
-      cardName: "教皇",
-      orientation: "upright",
-      slotIndex: 0,
-      positionNumber: 1,
-      positionName: "当下 · Present",
-      layer: null,
-      arcana: "major",
-      suit: ""
-    }]
-  });
-  var backupReading = makePresetRecord("shared", "2026-11-02T10:00:00.000Z", {
-    question: "Backup Fool",
-    cards: [{
-      cardId: "major-00",
-      cardNumber: "0",
-      cardName: "愚者",
-      orientation: "upright",
-      slotIndex: 0,
-      positionNumber: 1,
-      positionName: "当下 · Present",
-      layer: null,
-      arcana: "major",
-      suit: ""
-    }]
-  });
-
-  var rawBackup = JSON.stringify({
+function makeFoolChatBackup(backupReading) {
+  return JSON.stringify({
     format: fullBackup.BACKUP_FORMAT,
     version: 1,
     exportedAt: "2026-11-28T15:30:00.000Z",
@@ -2320,7 +2289,66 @@ test("Review 3 Fix #3: deleting original colliding local reading before re-resto
       }
     }
   });
+}
 
+[false, true].forEach(function (deleteOriginal) {
+  test("aiChats-only restore reuses legacy v1 remap with original " +
+      (deleteOriginal ? "deleted" : "present"), async function () {
+    var reading = makePresetRecord("shared", "2026-11-02T10:00:00.000Z", {
+      schemaVersion: historyRecords.SCHEMA_VERSION,
+      question: "Backup Fool"
+    });
+    delete reading.layoutMode;
+    reading.cards[0] = Object.fromEntries(Object.entries(reading.cards[0]).reverse());
+    var legacyRecords = Object.assign({}, historyRecords, {
+      canonicalRecordContent: function (record) {
+        var content = JSON.parse(historyRecords.canonicalRecordContent(record));
+        content.cards = record.cards;
+        return JSON.stringify(content);
+      }
+    });
+    var rawBackup = makeFoolChatBackup(reading);
+    var oldEnv = createTestEnvironment({ recordsApi: legacyRecords });
+    await oldEnv.adapters.historyStore.saveRecord(makePresetRecord("shared", "2026-11-01T10:00:00.000Z"));
+    var first = await fullBackup.restoreBackup(rawBackup, ["history"], oldEnv.adapters);
+    assert.equal(first.status, "ok");
+    var remappedId = first.historyIdMap.shared;
+    assert.equal(remappedId, historyStoreApi.deriveRemappedId(
+      reading.id, reading.createdAt, legacyRecords.canonicalRecordContent(reading), 0
+    ));
+
+    var env = createTestEnvironment({ indexedDB: oldEnv.idb });
+    if (deleteOriginal) await env.adapters.historyStore.deleteRecord("shared");
+    var before = await env.adapters.historyStore.listRecords();
+    var result = await fullBackup.restoreBackup(rawBackup, ["aiChats"], env.adapters);
+    assert.equal(result.status, "ok");
+    assert.deepEqual(result.historyIdMap, { shared: remappedId });
+    var chat = await env.adapters.aiChatStore.getConversation("chat-remap-del");
+    assert.deepEqual(chat.readingIds, [remappedId]);
+    assert.equal(chat.readingSnapshots[0].id, remappedId);
+    assert.deepEqual(chat.messages[1].interpretedReadingIds, [remappedId]);
+    assert.deepEqual(await env.adapters.historyStore.listRecords(), before);
+  });
+});
+
+test("Review 3 Fix #3: deleting original colliding local reading before re-restore reuses reading-remap-* with zero duplicate and preserves AI links", async function () {
+  var localReading = makePresetRecord("shared", "2026-11-01T10:00:00.000Z", {
+    question: "Local Hierophant",
+    cards: [{
+      cardId: "major-05",
+      cardNumber: "5",
+      cardName: "教皇",
+      orientation: "upright",
+      slotIndex: 0,
+      positionNumber: 1,
+      positionName: "当下 · Present",
+      layer: null,
+      arcana: "major",
+      suit: ""
+    }]
+  });
+  var backupReading = makePresetRecord("shared", "2026-11-02T10:00:00.000Z", { question: "Backup Fool" });
+  var rawBackup = makeFoolChatBackup(backupReading);
   var env = createTestEnvironment();
   await env.adapters.historyStore.saveRecord(localReading);
 

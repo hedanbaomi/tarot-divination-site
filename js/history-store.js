@@ -114,6 +114,51 @@
     return base + suffix;
   }
 
+  function createRemapLookup(occupiedById, canonicalById, recordsApi, deriveId) {
+    var legacyRemaps = new Map();
+    for (var id in occupiedById) {
+      var rec = occupiedById[id];
+      // Before v1 card keys were normalized, the stored key order was part of the remap ID.
+      if (rec.schemaVersion !== recordsApi.SCHEMA_VERSION) continue;
+      var match = /^reading-remap-[0-9a-f]{32}(?:-([1-9][0-9]{0,3}))?$/.exec(rec.id);
+      if (!match) continue;
+      var canonical = canonicalById[rec.id];
+      var oldContent = JSON.parse(canonical);
+      oldContent.cards = rec.cards;
+      var legacy = JSON.stringify(oldContent);
+      if (legacy === canonical) continue;
+      if (!legacyRemaps.has(canonical)) legacyRemaps.set(canonical, []);
+      legacyRemaps.get(canonical).push({ record: rec, content: legacy, attempt: Number(match[1] || 1) - 1 });
+    }
+
+    return function findExistingRemappedId(originalId, createdAt, canonical) {
+      for (var probe = 0; probe < 1000; probe += 1) {
+        var probeId = deriveId(originalId, createdAt, canonical, probe);
+        if (typeof probeId !== "string" || probeId.length === 0 || probeId.length > 120) {
+          throw new Error("Derived remapped history id is invalid");
+        }
+        var atProbe = occupiedById[probeId];
+        if (!atProbe) {
+          if (probe >= 9) break;
+          continue;
+        }
+        if (atProbe.createdAt === createdAt && canonicalById[probeId] === canonical) {
+          return probeId;
+        }
+      }
+      // Identical readings from different source IDs must remain independent.
+      var candidates = legacyRemaps.get(canonical) || [];
+      for (var index = 0; index < candidates.length; index += 1) {
+        var prior = candidates[index];
+        if (prior.record.createdAt === createdAt && prior.attempt < 1000 &&
+            deriveId(originalId, createdAt, prior.content, prior.attempt) === prior.record.id) {
+          return prior.record.id;
+        }
+      }
+      return null;
+    };
+  }
+
   function cloneJson(value) {
     return JSON.parse(JSON.stringify(value));
   }
@@ -525,24 +570,7 @@
                 occupiedById[rec.id] = rec;
                 canonicalById[rec.id] = recordsApi.canonicalRecordContent(rec);
               }
-
-              function findExistingRemappedId(originalId, createdAt, canonical) {
-                for (var probe = 0; probe < 1000; probe += 1) {
-                  var probeId = deriveId(originalId, createdAt, canonical, probe);
-                  if (typeof probeId !== "string" || probeId.length === 0 || probeId.length > 120) {
-                    throw new Error("Derived remapped history id is invalid");
-                  }
-                  var atProbe = occupiedById[probeId];
-                  if (!atProbe) {
-                    if (probe >= 9) break;
-                    continue;
-                  }
-                  if (atProbe.createdAt === createdAt && canonicalById[probeId] === canonical) {
-                    return probeId;
-                  }
-                }
-                return null;
-              }
+              var findExistingRemappedId = createRemapLookup(occupiedById, canonicalById, recordsApi, deriveId);
 
               var toInsert = [];
               var remappedCount = 0;
@@ -660,6 +688,7 @@
     META_STORE: META_STORE,
     sha256Hex: sha256Hex,
     deriveRemappedId: deriveRemappedId,
+    createRemapLookup: createRemapLookup,
     migrateDatabase: migrateDatabase,
     createStore: createStore
   };

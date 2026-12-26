@@ -70,8 +70,13 @@ class BlockProxy(BaseHTTPRequestHandler):
     do_GET = do_POST = do_CONNECT = do_HEAD = reject
 
 
+class SmokeServer(ThreadingHTTPServer):
+    # A cold page fetches many scripts at once. A short backlog can drop a script before its listener binds.
+    request_queue_size = 128
+
+
 def serve(handler, **kwargs):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(handler, **kwargs))
+    server = SmokeServer(("127.0.0.1", 0), partial(handler, **kwargs))
     server.blocked = []
     server.offline = False
     threading.Thread(target=server.serve_forever, daemon=True).start()
