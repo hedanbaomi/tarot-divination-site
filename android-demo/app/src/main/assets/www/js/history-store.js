@@ -520,10 +520,22 @@
               var existing = validateStoredRecords(getAllRequest.result || []);
               var occupiedById = Object.create(null);
               var canonicalById = Object.create(null);
+              var legacyRemaps = new Map();
               for (var i = 0; i < existing.length; i += 1) {
                 var rec = existing[i];
                 occupiedById[rec.id] = rec;
                 canonicalById[rec.id] = recordsApi.canonicalRecordContent(rec);
+                // Before v1 card keys were normalized, the stored key order was part of the remap ID.
+                if (rec.schemaVersion !== recordsApi.SCHEMA_VERSION) continue;
+                var match = /^reading-remap-[0-9a-f]{32}(?:-([1-9][0-9]{0,3}))?$/.exec(rec.id);
+                if (!match) continue;
+                var canonical = canonicalById[rec.id];
+                var oldContent = JSON.parse(canonical);
+                oldContent.cards = rec.cards;
+                var legacy = JSON.stringify(oldContent);
+                if (legacy === canonical) continue;
+                if (!legacyRemaps.has(canonical)) legacyRemaps.set(canonical, []);
+                legacyRemaps.get(canonical).push({ record: rec, content: legacy, attempt: Number(match[1] || 1) - 1 });
               }
 
               function findExistingRemappedId(originalId, createdAt, canonical) {
@@ -539,6 +551,15 @@
                   }
                   if (atProbe.createdAt === createdAt && canonicalById[probeId] === canonical) {
                     return probeId;
+                  }
+                }
+                // Identical readings from different source IDs must remain independent.
+                var candidates = legacyRemaps.get(canonical) || [];
+                for (var index = 0; index < candidates.length; index += 1) {
+                  var prior = candidates[index];
+                  if (prior.record.createdAt === createdAt && prior.attempt < 1000 &&
+                      deriveId(originalId, createdAt, prior.content, prior.attempt) === prior.record.id) {
+                    return prior.record.id;
                   }
                 }
                 return null;

@@ -993,7 +993,7 @@
       orientationMode: record.orientationMode,
       filterMode: record.filterMode,
       overviewMethod: record.overviewMethod,
-      cards: record.cards
+      cards: canonicalCards(record.cards, CARD_KEYS)
     });
   }
 
