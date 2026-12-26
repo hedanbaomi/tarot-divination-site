@@ -1476,19 +1476,30 @@
     return "reading-detached-" + hex + suffix;
   }
 
-  function findExistingRemappedIdInMap(existingById, canonicalById, originalId, createdAt, canonical, resolved) {
-    for (var probe = 0; probe < 1000; probe += 1) {
-      var probeId = deriveDeterministicRemapId(originalId, createdAt, canonical, probe, resolved);
-      var atProbe = existingById[probeId];
-      if (!atProbe) {
-        if (probe >= 9) break;
-        continue;
-      }
-      if (atProbe.createdAt === createdAt && canonicalById[probeId] === canonical) {
-        return probeId;
-      }
+  function createRemapLookup(existingById, canonicalById, resolved) {
+    var api = resolved.historyStoreApi;
+    if (!api || typeof api.createRemapLookup !== "function") api = defaultDeps.historyStore;
+    function deriveId(originalId, createdAt, canonical, attempt) {
+      return deriveDeterministicRemapId(originalId, createdAt, canonical, attempt, resolved);
     }
-    return null;
+    if (api && typeof api.createRemapLookup === "function") {
+      return api.createRemapLookup(existingById, canonicalById, resolved.historyRecords, deriveId);
+    }
+    // Standalone adapters without the history-store module can still probe current IDs.
+    return function (originalId, createdAt, canonical) {
+      for (var probe = 0; probe < 1000; probe += 1) {
+        var probeId = deriveId(originalId, createdAt, canonical, probe);
+        var atProbe = existingById[probeId];
+        if (!atProbe) {
+          if (probe >= 9) break;
+          continue;
+        }
+        if (atProbe.createdAt === createdAt && canonicalById[probeId] === canonical) {
+          return probeId;
+        }
+      }
+      return null;
+    };
   }
 
   function canonicalSnapshotSignature(snap) {
@@ -1690,6 +1701,7 @@
       // Case A: Reading IDs present in backup sections.history
       var unresolvedHistoryCollisions = [];
       if (!(historyWasSelected && historySucceeded)) {
+        var findRemap = needsRecordsApi && createRemapLookup(existingById, canonicalById, resolved);
         for (var j = 0; j < referencedBackupRecords.length; j += 1) {
           var backupRec = referencedBackupRecords[j];
           if (hasOwn(historyIdMap, backupRec.id)) continue;
@@ -1702,14 +1714,7 @@
           }
           // Probe deterministic source-ID-scoped remapped copy even when originalId is now absent
           // (e.g., user deleted the original colliding local record after Restore #1).
-          var foundRemappedId = findExistingRemappedIdInMap(
-            existingById,
-            canonicalById,
-            backupRec.id,
-            backupRec.createdAt,
-            backupCanonical,
-            resolved
-          );
+          var foundRemappedId = findRemap(backupRec.id, backupRec.createdAt, backupCanonical);
           if (foundRemappedId) {
             historyIdMap[backupRec.id] = foundRemappedId;
             continue;
@@ -1966,6 +1971,7 @@
           occupiedById[existing.id] = existing;
           canonicalById[existing.id] = recordsApi.canonicalRecordContent(existing);
         }
+        var findRemap = createRemapLookup(occupiedById, canonicalById, resolved);
         toImport = [];
         for (var j = 0; j < incomingRecords.length; j += 1) {
           var incoming = incomingRecords[j];
@@ -1977,14 +1983,7 @@
             skipped += 1;
             continue;
           }
-          var existingRemapped = findExistingRemappedIdInMap(
-            occupiedById,
-            canonicalById,
-            incoming.id,
-            incoming.createdAt,
-            incomingCanonical,
-            resolved
-          );
+          var existingRemapped = findRemap(incoming.id, incoming.createdAt, incomingCanonical);
           if (existingRemapped) {
             skipped += 1;
             if (!hasOwn(historyIdMap, incoming.id)) {
