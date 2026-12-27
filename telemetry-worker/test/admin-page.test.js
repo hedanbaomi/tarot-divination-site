@@ -51,8 +51,10 @@ test("the history UI uses the authenticated analytics endpoint and fixed windows
   for (const window of ["24h", "7d", "30d"]) {
     assert.match(ADMIN_PAGE_HTML, new RegExp(`\\\"${window}\\\"`));
   }
-  assert.match(ADMIN_PAGE_HTML, /完成排盘.*data.astrology_chart_completed/);
-  assert.match(ADMIN_PAGE_HTML, /"chart_type", "星盘类型"/);
+  assert.match(ADMIN_PAGE_HTML, /id="navHistory"[^>]*>历史遥测 · 雷诺曼与占星/);
+  assert.match(ADMIN_PAGE_HTML, /<h3>雷诺曼<\/h3>\s*<strong id="lenormandTotal"/);
+  assert.match(ADMIN_PAGE_HTML, /<h3>占星<\/h3>\s*<strong id="astrologyTotal"/);
+  assert.match(ADMIN_PAGE_HTML, /"chart_type", "占星 · 星盘类型"/);
   assert.match(ADMIN_PAGE_HTML, /"natal":"本命盘"/);
   assert.match(ADMIN_PAGE_HTML, /active_estimate_meta/);
   assert.match(ADMIN_PAGE_HTML, /distributions/);
@@ -70,6 +72,48 @@ test("the admin page exposes Mini Game as an announcement target and analytics f
   assert.match(ADMIN_PAGE_HTML, /按平台与微信运行环境分组/);
   assert.match(ADMIN_PAGE_HTML, /platform === "android" && row\.version_code === 0/);
   assert.match(ADMIN_PAGE_HTML, /微信版本/);
+});
+
+test("history distinguishes zero counts from missing, partial and failed queries", () => {
+  const [script] = extractInlineScripts(ADMIN_PAGE_HTML);
+  const elements = {};
+  let decks;
+  const context = {
+    state: { historyWindow: "24h" },
+    $: id => elements[id] ??= { style: {} },
+    renderHistoryTrend() {}
+  };
+  vm.runInNewContext(script.slice(script.indexOf("function loadAnalytics("), script.indexOf("function trendDay(")), context);
+  context.renderHistorySummary = context.renderFailedSections = () => {};
+  context.renderHistoryDistributions = sections => { decks = sections.deck_type; };
+  const totals = () => [elements.lenormandTotal.textContent, elements.astrologyTotal.textContent];
+  function render(deck, charts, failures = []) {
+    context.renderAnalytics({
+      distributions: { deck_type: deck }, astrology_chart_completed: charts, failed_sections: failures
+    }, "24h", "all");
+    return totals();
+  }
+
+  const empty = { rows: [] };
+  assert.deepEqual(render(empty, 0), ["0", "0"]);
+  assert.ok(decks.rows.some(row => row.value === "lenormand" && row.count === 0));
+  assert.deepEqual(empty.rows, []);
+  const other = { rows: [{ value: "tarot", count: 3 }] };
+  assert.deepEqual(render(other, 2), ["0", "2"]);
+  assert.equal(decks.rows.reduce((n, row) => n + row.count, 0), 3);
+  const present = { rows: [{ value: "lenormand", count: 5 }] };
+  assert.deepEqual(render(present, 4, ["chart_type"]), ["5", "4"]);
+  assert.equal(decks.rows.filter(row => row.value === "lenormand").length, 1);
+  assert.deepEqual(render(present, null, ["event_totals"]), ["5", "不可用"]);
+  assert.deepEqual(render(null, 2, ["deck_type"]), ["不可用", "2"]);
+  assert.deepEqual(render({ ...other, truncated: true }, 0), ["不可用", "0"]);
+  assert.deepEqual(render({ ...present, truncated: true }, 6), ["5", "6"]);
+  assert.deepEqual(render(undefined, undefined), ["不可用", "不可用"]);
+  render(present, 7);
+  context.showHistoryUnavailable("超时");
+  assert.deepEqual(totals(), ["不可用", "不可用"]);
+  assert.equal(elements.historyContent.style.display, "none");
+  assert.ok(ADMIN_PAGE_HTML.indexOf('id="historyModules"') < ADMIN_PAGE_HTML.indexOf('id="historyContent"'));
 });
 
 test("the deck filter shows Lenormand separately and keeps the all-deck percentage", () => {
@@ -105,6 +149,19 @@ test("the deck filter shows Lenormand separately and keeps the all-deck percenta
   filter.value = "";
   filter.change();
   assert.deepEqual(lines.map(line => line.hidden), [false, false]);
+  const padded = context.completeDecks({ rows: rows.slice(0, 1) }).rows;
+  const zeroTable = context.makeDistributionTable("牌组", padded, true);
+  const zeroLines = zeroTable.children.at(-1).children;
+  zeroTable.tBodies = [{ rows: zeroLines }];
+  const zeroFilter = context.makeDeckFilter(padded, zeroTable);
+  assert.ok(zeroFilter.children.some(item => item.value === "lenormand"));
+  zeroFilter.value = "lenormand";
+  zeroFilter.change();
+  const [shown] = zeroLines.filter(line => !line.hidden);
+  assert.match(shown.children[0].textContent, /雷诺曼/);
+  assert.equal(shown.children[1].textContent, "0");
+  assert.equal(shown.children[2].children[0].children[0].style.width, "0%");
+  assert.equal(shown.children[3].textContent, "0%");
 });
 
 test("selecting web in the real platform change handler reloads web statistics", () => {

@@ -51,8 +51,23 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
   .history-summary { margin-bottom: 14px; }
   .history-summary .card { margin-bottom: 0; }
   .history-summary .stat { font-size: 24px; }
+  .history-platform { display: flex; align-items: center; gap: 10px; margin: 0; }
+  #historyPlatform { width: auto; }
+  #historyModules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #historyModules h3 { margin: 0; font-size: 16px; }
+  #historyModules .stat { display: block; }
+  #historySummaryCards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  #historySummaryCards .card { padding: 12px; }
   .distribution-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .distribution { border-top: 1px solid #2a2d4a; padding-top: 10px; }
+  .distribution { min-width: 0; overflow-x: auto; border-top: 1px solid #2a2d4a; padding-top: 10px; }
+  @media (max-width: 840px) {
+    header { flex-wrap: wrap; gap: 10px; }
+    header nav { flex-wrap: wrap; }
+    .distribution-grid { grid-template-columns: minmax(0, 1fr); }
+    #historyModules .card { padding: 12px; }
+    #historySummaryCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #historySummaryCards .card:last-child { grid-column: 1 / -1; }
+  }
   .distribution h4 { margin: 0 0 4px; font-size: 15px; }
   .distribution table { margin-top: 8px; }
   table { width: 100%; border-collapse: collapse; }
@@ -87,7 +102,7 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     <div class="section-nav" aria-label="后台分区">
       <button id="navAnnouncements" type="button">公告管理</button>
       <button id="navCurrentStats" type="button">当前活跃版本</button>
-      <button id="navHistory" type="button">历史遥测</button>
+      <button id="navHistory" type="button">历史遥测 · 雷诺曼与占星</button>
       <button id="navWebHistory" type="button">网页历史访问</button>
       <button id="navAiUsage" type="button">AI 解读统计</button>
     </div>
@@ -179,24 +194,37 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
 
     <section id="historyView" aria-labelledby="historyHeading">
       <h2 id="historyHeading" class="section-title">3. 历史遥测（Analytics Engine）</h2>
-      <p class="muted section-intro">历史窗口仅供趋势观察；活跃 DISTINCT 与采样加权结果均为估算，不等同于精确用户数。</p>
+      <p class="muted section-intro">所有统计项均按所选时段和平台汇总。次数按采样权重估算。</p>
       <div class="row" role="group" aria-label="历史遥测窗口">
         <span class="muted">窗口：</span>
         <button id="historyWindow24h" class="window-choice active" type="button" data-window="24h" aria-pressed="true">24 小时</button>
         <button id="historyWindow7d" class="window-choice" type="button" data-window="7d" aria-pressed="false">7 天</button>
         <button id="historyWindow30d" class="window-choice" type="button" data-window="30d" aria-pressed="false">30 天</button>
-        <label class="muted" for="historyPlatform">平台：</label>
-        <select id="historyPlatform">
-          <option value="all">全部</option>
-          <option value="android">Android</option>
-          <option value="ios">iOS</option>
-          <option value="web">网页版</option>
-          <option value="miniprogram">微信小程序</option>
-          <option value="minigame">微信小游戏端</option>
-        </select>
+        <label class="muted history-platform" for="historyPlatform">平台
+          <select id="historyPlatform">
+            <option value="all">全部</option>
+            <option value="android">Android</option>
+            <option value="ios">iOS</option>
+            <option value="web">网页版</option>
+            <option value="miniprogram">微信小程序</option>
+            <option value="minigame">微信小游戏端</option>
+          </select>
+        </label>
         <button id="refreshHistory" type="button">刷新历史遥测</button>
       </div>
       <p id="historyHint" class="muted" role="status" aria-live="polite">正在加载历史遥测……</p>
+      <div id="historyModules" class="grid history-summary" role="group" aria-label="雷诺曼与占星" aria-live="polite">
+        <div class="card">
+          <h3>雷诺曼</h3>
+          <strong id="lenormandTotal" class="stat">加载中…</strong>
+          <span class="muted">整局翻完计一次，已计入「完成解牌」</span>
+        </div>
+        <div class="card">
+          <h3>占星</h3>
+          <strong id="astrologyTotal" class="stat">加载中…</strong>
+          <span class="muted">仅统计手动排盘，不含自动打开的天象盘</span>
+        </div>
+      </div>
       <div id="historyUnavailable" class="notice err" role="alert" style="display:none"></div>
       <div id="historyContent">
         <div id="historySummaryCards" class="grid history-summary" aria-label="历史遥测摘要"></div>
@@ -867,6 +895,8 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     $("historyHint").textContent = "正在加载历史遥测（" + historyWindowLabel(selectedWindow) +
       " · " + historyPlatformLabel(selectedPlatform) + "）……";
     $("historyUnavailable").style.display = "none";
+    $("historyContent").style.display = "none";
+    $("lenormandTotal").textContent = $("astrologyTotal").textContent = "加载中…";
     var controller = typeof AbortController === "function" ? new AbortController() : null;
     var timeoutId = null;
     if (controller) {
@@ -903,10 +933,12 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
   }
 
   function showHistoryUnavailable(message) {
+    $("lenormandTotal").textContent = $("astrologyTotal").textContent = "不可用";
     $("historyContent").style.display = "none";
     $("historyUnavailable").textContent = message + " 公告管理和当前活跃版本仍可用。";
     $("historyUnavailable").style.display = "block";
-    $("historyHint").textContent = "历史窗口 " + historyWindowLabel(state.historyWindow) + " · 暂不可用";
+    $("historyHint").textContent = "最近 " + historyWindowLabel(state.historyWindow) +
+      " · " + historyPlatformLabel(state.historyPlatform) + " · 暂不可用";
   }
 
   function historyWindowLabel(value) {
@@ -947,12 +979,24 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
   function renderAnalytics(data, selectedWindow, selectedPlatform) {
     $("historyContent").style.display = "block";
     $("historyUnavailable").style.display = "none";
-    $("historyHint").textContent = "历史窗口 " + historyWindowLabel(selectedWindow) +
-      " · " + historyPlatformLabel(selectedPlatform) + " · Analytics Engine · 已加载";
+    $("historyHint").textContent = "最近 " + historyWindowLabel(selectedWindow) +
+      " · " + historyPlatformLabel(selectedPlatform) + " · 已加载";
+    var distributions = Object.assign({}, data.distributions);
+    var failed = Array.isArray(data.failed_sections) ? data.failed_sections : [];
+    distributions.deck_type = failed.includes("deck_type") ? null : completeDecks(distributions.deck_type);
+    var lenormand = distributions.deck_type && distributions.deck_type.rows.find(function (row) {
+      return row.value === "lenormand";
+    });
+    $("lenormandTotal").textContent = historyTotal(lenormand && lenormand.count);
+    $("astrologyTotal").textContent = historyTotal(failed.includes("event_totals") ? null : data.astrology_chart_completed);
     renderHistorySummary(data);
-    renderHistoryDistributions(data.distributions || {});
+    renderHistoryDistributions(distributions);
     renderHistoryTrend(data.daily_trend || {});
     renderFailedSections(data.failed_sections);
+  }
+
+  function historyTotal(count) {
+    return Number.isFinite(count) && count >= 0 ? formatMetric(count) : "不可用";
   }
 
   function formatMetric(value) {
@@ -994,7 +1038,6 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     [
       ["首次使用上报", "event_totals", data.install_seen, "暂不可用"],
       ["网页访问次数", "event_totals", data.web_visit, "暂不可用"],
-      ["完成排盘", "event_totals", data.astrology_chart_completed, "暂不可用"],
       ["完成解牌", "event_totals", data.reading_completed, "暂不可用"],
       ["活跃估算", "active_estimate", data.active_estimate, "暂不可用"],
       ["完成解牌平均抽牌数", "reading_metrics", data.reading_completed_average_card_count, "平均牌数暂不可用"]
@@ -1028,12 +1071,25 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     return String(row.value);
   }
 
+  var deckNames = {
+    tarot: "塔罗（tarot）", mystagogus: "Mystagogus", lxxxi: "LXXXI", lenormand: "雷诺曼（lenormand）"
+  };
+
   function deckLabel(value) {
-    if (value === "lenormand") return "雷诺曼（lenormand）";
-    if (value === "tarot") return "塔罗（tarot）";
-    if (value === "mystagogus") return "Mystagogus";
-    if (value === "lxxxi") return "LXXXI";
-    return value;
+    return Object.prototype.hasOwnProperty.call(deckNames, value) ? deckNames[value] : value;
+  }
+
+  function completeDecks(section) {
+    if (!section || !Array.isArray(section.rows)) return null;
+    // A missing group means zero only when the whole distribution was returned.
+    if (section.truncated) return section;
+    var rows = section.rows.slice();
+    Object.keys(deckNames).forEach(function (deck) {
+      if (!rows.some(function (row) { return row.value === deck; })) {
+        rows.push({ value: deck, count: 0 });
+      }
+    });
+    return Object.assign({}, section, { rows: rows });
   }
 
   function makeDeckFilter(rows, table) {
@@ -1095,7 +1151,7 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
       bar.className = "bar";
       bar.setAttribute("aria-hidden", "true");
       var fill = document.createElement("div");
-      fill.style.width = (maximum > 0 ? Math.max(1, safeCount / maximum * 100) : 0) + "%";
+      fill.style.width = (safeCount > 0 ? Math.max(1, safeCount / maximum * 100) : 0) + "%";
       bar.appendChild(fill);
       barCell.appendChild(bar);
       line.appendChild(barCell);
@@ -1115,9 +1171,9 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     var container = $("historyDistributionTables");
     container.textContent = "";
     [
-      ["platform", "活跃平台（估算）"],
       ["deck_type", "牌组"],
-      ["chart_type", "星盘类型"],
+      ["chart_type", "占星 · 星盘类型"],
+      ["platform", "活跃平台（估算）"],
       ["event", "事件"],
       ["app_version", "应用版本（首次上报快照）"],
       ["locale", "语言（首次上报快照）"],

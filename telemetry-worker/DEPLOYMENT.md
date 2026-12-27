@@ -1,5 +1,11 @@
 # Quareia Telemetry Worker deployment record
 
+## 2026-12-27 — Persistent Lenormand and astrology totals
+
+- Deployed the admin page update on top of `c8d48cc` with `--keep-vars`. Version `d361a58c-ae6d-43d2-b20c-ef033be4aede` serves 100% of traffic. The previous version was `1cb15b0e-4e9c-4ff0-954a-57c00c17c7cd`. The event schema, queries, bindings and daily cron are unchanged. No migration or backfill was needed.
+- The served admin HTML matched the tested page (SHA-256 `f639ad18876e6097870d97906ef84729e3ad355c3f31b2b846abe7b2a15f0d19`). Verified both totals and the zero-count Lenormand row in the authenticated production dashboard against read-only Analytics Engine aggregates.
+- All 226 Worker tests and the dry run passed. Isolated browser checks covered empty and populated results, filtering, partial failures, late responses, timeouts and recovery on mobile and desktop layouts. The Lenormand completion check used a local Worker with in-memory bindings and wrote no production events.
+
 ## 2026-12-27 — Astrology and Lenormand
 
 - Deployed `4de5418` with `--keep-vars`. Version `1cb15b0e-4e9c-4ff0-954a-57c00c17c7cd` serves 100% of traffic on the existing custom domain. The previous version was `2de4de91-4bff-42a8-9801-edd9d27b28b8`. Bindings and the daily cron are unchanged. No database migration was required.

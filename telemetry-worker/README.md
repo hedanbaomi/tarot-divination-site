@@ -298,6 +298,12 @@ metrics also expose a sample-weighted card-count average.
 The response includes weighted `install_seen`, `reading_completed`,
 `astrology_chart_completed`, active and event totals. Chart events contribute
 to the all-events trend and stay separate from deck counts and average spread sizes.
+The history panel keeps Lenormand and astrology visible for every window and
+platform. Lenormand counts completed spreads within the reading total. The
+astrology card counts user-requested charts and excludes the automatic sky view.
+The deck filter includes all four decks, with zeroes for absent groups in a
+complete result. A failed query or a missing group in truncated results cannot
+establish a zero. The affected card shows “不可用” until a usable result arrives.
 Distributions cover `chart_type`, `deck_type`, `event`, `app_version`, `locale`,
 `country`, and `subdivision`; and a per-day trend. `app_version`, `locale`,
 `country`, and `subdivision` use `install_seen` and are explicitly named
