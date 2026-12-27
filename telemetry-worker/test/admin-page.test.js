@@ -69,6 +69,41 @@ test("the admin page exposes Mini Game as an announcement target and analytics f
   assert.match(ADMIN_PAGE_HTML, /微信版本/);
 });
 
+test("the deck filter shows Lenormand separately and keeps the all-deck percentage", () => {
+  const [script] = extractInlineScripts(ADMIN_PAGE_HTML);
+  const start = script.indexOf("function dimensionValue(");
+  const end = script.indexOf("function renderHistoryDistributions(", start);
+  assert.ok(start >= 0 && end > start);
+  function element() {
+    return {
+      children: [], style: {}, setAttribute() {},
+      appendChild(child) { this.children.push(child); },
+      add(option) { this.children.push(option); },
+      addEventListener(name, fn) { this[name] = fn; }
+    };
+  }
+  const context = {
+    document: { createElement: element },
+    Option: function (text, value) { return { text, value }; },
+    formatMetric: String, formatPercent: n => n + "%"
+  };
+  vm.runInNewContext(script.slice(start, end), context);
+  const rows = [{ value: "tarot", count: 3 }, { value: "lenormand", count: 1 }];
+  const table = context.makeDistributionTable("牌组", rows, true);
+  const lines = table.children.at(-1).children;
+  table.tBodies = [{ rows: lines }];
+  const filter = context.makeDeckFilter(rows, table);
+  assert.match(filter.children[2].text, /雷诺曼/);
+  filter.value = "lenormand";
+  filter.change();
+  assert.deepEqual(lines.map(line => line.hidden), [true, false]);
+  assert.match(lines[1].children[0].textContent, /雷诺曼/);
+  assert.equal(lines[1].children[3].textContent, "25%");
+  filter.value = "";
+  filter.change();
+  assert.deepEqual(lines.map(line => line.hidden), [false, false]);
+});
+
 test("selecting web in the real platform change handler reloads web statistics", () => {
   const [script] = extractInlineScripts(ADMIN_PAGE_HTML);
   const start = script.indexOf('$("historyPlatform").addEventListener("change"');

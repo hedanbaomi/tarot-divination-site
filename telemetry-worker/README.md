@@ -57,8 +57,8 @@ Every event must carry these fields:
 
 | Field | Type | Notes |
 |---|---|---|
-| `deck_type` | string | `tarot`, `mystagogus`, or `lxxxi`. |
-| `card_count` | int | Number of cards in the finished spread, `1..81`. |
+| `deck_type` | string | `tarot`, `mystagogus`, `lxxxi`, or `lenormand`. |
+| `card_count` | int | Number of cards in the finished spread. Lenormand accepts only 1, 2, 3, 5, 9, or 36. Other decks accept `1..81`. |
 
 `app_active` additionally carries:
 

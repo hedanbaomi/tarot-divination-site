@@ -416,6 +416,11 @@ test("web visits and completed readings appear in combined and web history summa
     const calls = installDefaultAnalyticsFetch({ onCall: ({ init }) => {
       const sql = String(init.body);
       if (platform === "web") assert.match(sql, /blob9 = 'web'/);
+      if (sql.includes("blob3 AS value")) {
+        assert.match(sql, /blob1 = 'reading_completed'/);
+        assert.match(sql, /SUM\(_sample_interval\) AS count/);
+        return upstreamResponse([{ value: "lenormand", count: platform === "web" ? 2 : 5 }]);
+      }
       if (sql.includes("GROUP BY event")) return upstreamResponse([
         { event: "web_visit", count: 12 },
         { event: "reading_completed", count: platform === "web" ? 3 : 8 },
@@ -433,6 +438,7 @@ test("web visits and completed readings appear in combined and web history summa
     const body = await response.json();
     assert.equal(body.web_visit, 12);
     assert.equal(body.reading_completed, platform === "web" ? 3 : 8);
+    assert.deepEqual(body.distributions.deck_type.rows, [{ value: "lenormand", count: platform === "web" ? 2 : 5 }]);
     assert.equal(body.platform, platform);
     assert.equal(body.partial, false);
     assert.ok(calls.length > 0);

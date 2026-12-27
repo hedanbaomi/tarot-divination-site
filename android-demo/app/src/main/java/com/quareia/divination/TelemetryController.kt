@@ -211,10 +211,11 @@ internal object TelemetryController {
 
     /**
      * Sent once per completed spread. Fire-and-forget: a network failure is
-     * never retried. [deckType] is one of tarot / mystagogus / lxxxi.
+     * never retried. Only known decks and valid spread sizes are counted.
      */
     fun logReadingCompleted(deckType: String, cardCount: Int) {
-        if (deckType !in DECK_TYPES || cardCount < 1) return
+        if (deckType !in DECK_TYPES || cardCount !in 1..81) return
+        if (deckType == "lenormand" && cardCount !in LENORMAND_COUNTS) return
         val queued: QueuedEvent? = synchronized(stateLock) {
             if (!isEnabledLocked()) return@synchronized null
             QueuedEvent(
@@ -267,7 +268,8 @@ internal object TelemetryController {
 
     // ---------- Internals ----------
 
-    private val DECK_TYPES = setOf("tarot", "mystagogus", "lxxxi")
+    private val DECK_TYPES = setOf("tarot", "mystagogus", "lxxxi", "lenormand")
+    private val LENORMAND_COUNTS = setOf(1, 2, 3, 5, 9, 36)
 
     private fun isEnabledLocked(): Boolean = prefs.getBoolean(KEY_ENABLED, true)
 

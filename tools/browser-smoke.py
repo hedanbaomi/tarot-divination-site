@@ -131,6 +131,25 @@ def verify_proxy(browser, base, proxy):
         print("Network: HTTP and HTTPS external attempts reach the non-forwarding proxy", flush=True)
 
 
+def choose_lenormand(page, classic):
+    expect(page.locator("header [href='lenormand.html'], #appMenu [href='lenormand.html']")).to_have_count(0)
+    if classic:
+        if not page.locator("#deckSelectTrigger").is_visible():
+            page.locator("#settingsToggle").click()
+        page.locator("#deckSelectTrigger").click()
+        target = page.locator('#choiceOptions .choice-option[data-value="lenormand"]')
+    else:
+        if not page.locator("#settingsPanel").is_visible():
+            page.locator("#settingsOpenBtn").click()
+        group = page.locator('#settingsPanel .seg[data-for="deckSelect"]')
+        expect(group.locator(".seg-btn")).to_have_count(4)
+        expect(group.locator(".seg-thumb")).to_be_visible()
+        assert group.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+        target = group.locator('[data-value="lenormand"]')
+    expect(target).to_be_visible()
+    target.click()
+
+
 def bounds(browser, base, android=False):
     with checked_context(browser, viewport={"width": 360, "height": 860}, service_workers="block") as context:
         context.route("**/*", route_external)
@@ -162,6 +181,14 @@ def bounds(browser, base, android=False):
                 expect(page.locator("#readingQuestion")).to_have_value(question)
                 for _ in range(3):
                     page.locator("#deckSpread .deck-card").first.press("Enter")
+                choose_lenormand(page, name == "classic.html")
+                page.locator("#confirmCancelBtn").click()
+                expect(page.locator("#deckSelect")).to_have_value("tarot")
+                expect(page.locator("#readingQuestion")).to_have_value(question)
+                expect(page.locator("#spreadGrid .spread-card")).to_have_count(3)
+                if name.startswith("index"):
+                    expect(page.locator('.seg[data-for="deckSelect"] .is-on')).to_have_attribute("data-value", "tarot")
+                    page.keyboard.press("Escape")
                 page.locator("#revealBtn").click()
                 expect(page.locator("#resultsSection")).to_be_visible()
                 for action in ("#readingAiBtn", "#readingImageBtn", "#readingMarkdownBtn"):
@@ -185,6 +212,105 @@ def bounds(browser, base, android=False):
                 page.locator("#fullBackupOpenBtn").click()
                 fits(page, "#fullBackupDialog")
         print(f"{'Android assets' if android else 'Web'}: 3 pages, 3 widths, dialogs, modern/classic readings", flush=True)
+
+
+def lenormand(browser, base, android=False):
+    """Draw a real layout and inspect the AI wire payload using a local, intercepted provider."""
+    requests = []
+    config = {"version": 1, "activeProfileId": "fixture", "profiles": [{
+        "id": "fixture", "format": "openai-chat", "model": "fixture", "baseUrl": base + "v1",
+        "apiKey": "local-fixture-only", "contextWindow": 65536
+    }]}
+
+    def intercept(route):
+        if route.request.url == base + "v1/chat/completions":
+            requests.append(route.request.post_data_json)
+            response = {"choices": [{"index": 0, "delta": {"content": "local-fixture"}, "finish_reason": "stop"}]}
+            route.fulfill(content_type="text/event-stream", body="data: " + json.dumps(response) + "\n\ndata: [DONE]\n\n")
+        else:
+            route_external(route)
+
+    with checked_context(browser, viewport={"width": 390, "height": 844}, locale="zh-CN",
+                         reduced_motion="reduce", service_workers="block") as context:
+        context.route("**/*", intercept)
+        context.add_init_script("if (location.hostname === '127.0.0.1') localStorage.setItem('quareia-ai-config-v1'," + json.dumps(json.dumps(config)) + ")")
+        page = page_for(context)
+        loc = page.locator
+        page.goto(base + ("classic.html" if android else "index.html?view=modern"))
+        dismiss(page)
+        before = page.evaluate("localStorage.getItem('quareia-spread-selection-v1')")
+        choose_lenormand(page, classic=android)
+        expect(loc("#fan .pick")).to_have_count(36)
+        assert page.evaluate("typeof DivinationHistoryStore") == "undefined"
+        fits(page, "#action")
+        loc("#themes").click()
+        expect(loc("#themePanel [data-theme-id]")).to_have_count(8)
+        loc('#themePanel [data-theme-id="dusk"]').click()
+        page.keyboard.press("Escape")
+        expect(loc("html")).to_have_attribute("data-theme", "dusk")
+        loc("#switchSpread").click()
+        loc("#spreads button").nth(5).click()
+        loc("#edit").click()
+        question = "Which direction? <fixture>"
+        loc("#panel textarea").fill(question)
+        loc("#panel .primary").click()
+        loc("#shuffle").click()
+        expect(loc("#questionText")).to_have_text(question)
+        receiver = "androidTelemetry" if android else "DivinationWebTelemetry"
+        page.evaluate("""receiver => {
+            window.calls = [];
+            window[receiver] = {isEnabled: () => true, logReadingCompleted: (...args) => calls.push(args)};
+        }""", receiver)
+        loc("#fan button").last.click()
+        loc("#shuffle").click()
+        loc("#confirmCancelBtn").click()
+        expect(loc("#board button")).to_have_count(1)
+        loc("#action").click()
+        loc("#board button").first.click()
+        assert not page.evaluate("calls.length")
+        loc("#languageToggle").click()
+        expect(loc("#board img")).to_have_count(1)
+        loc("#action").click()
+        expect(loc("#board img")).to_have_count(36)
+        assert page.evaluate("async () => {const faces = [...document.querySelectorAll('#board img')];"
+                             "await Promise.all(faces.map(e=>e.decode())); return new Set(faces.map(e=>e.src)).size===36;}")
+        loc("#focus").select_option("29")
+        loc("#board .focus").click()
+        loc('[data-tab="pairs"]').click()
+        expect(loc("#detail .pair-text")).to_contain_text("Example")
+        loc('[data-tab="house"]').click()
+        expect(loc("#detail .explanation")).to_contain_text("Current house")
+        page.keyboard.press("Escape")
+        assert page.evaluate("calls") == [["lenormand", 36]]
+        assert page.evaluate("localStorage.getItem('quareia-spread-selection-v1')") == before
+        entry = page.evaluate("Lenormand.records()[0]")
+        assert entry["question"] == question and entry["spread"] == "grand8"
+        page.reload()
+        expect(loc("#board .empty")).to_have_count(36)
+        loc("#history").click()
+        loc("#panel summary").first.click()
+        loc("#panel .record-ai").click()
+        expect(loc(".ai-reading-card-deck")).to_have_text("Lenormand")
+        expect(loc("#aiBackToReading")).to_have_attribute("href", f"lenormand.html#lenormand-{entry['time']}")
+        assert not requests
+        loc("#aiPromptInput").fill("Read this spread")
+        loc("#aiSendBtn").click()
+        expect(loc("#aiMessages")).to_contain_text("local-fixture")
+        assert len(requests) == 1
+        prompt = requests[0]["messages"][0]["content"]
+        assert "Petit Lenormand" in prompt and "Quareia" not in prompt and question in prompt
+        assert "R5C3" in prompt and "R5C6" in prompt and "R5C1" not in prompt
+        assert [int(n) for n in re.findall(r"→ (\d+) ", prompt)] == entry["cards"]
+        assert not page.evaluate("async () => (await DivinationHistoryStore.createStore().listRecords('all')).length")
+        loc("#aiPickReadingsBtn").click()
+        loc("#aiPickerDeckFilter").select_option("lenormand", force=True)
+        expect(loc("#aiPickerList .ai-picker-item")).to_have_count(1)
+        loc("#aiPickerCloseBtn").click()
+        loc("#aiBackToReading").click()
+        expect(loc("#board img")).to_have_count(36)
+        assert page.evaluate("Lenormand.records()") == [entry]
+        expect(loc("#questionText")).to_have_text(question)
+        print(f"{'Android assets' if android else 'Web'}: Lenormand, 36 scans, theme, history, telemetry and AI", flush=True)
 
 
 def celestial(browser, base):
@@ -276,7 +402,7 @@ def offline(browser, base, server, proxy):
             expect(page.locator("#resultsSection")).to_be_visible()
             records = page.evaluate("async () => DivinationHistoryStore.createStore().listRecords('all')")
             assert len(records) == 1 and len(records[0]["cards"]) == 3, records
-            for name, selector in (("ai.html", "#aiPromptInput"), ("classic.html", "#deckSpread .deck-card")):
+            for name, selector in (("lenormand.html", "#fan .pick"), ("ai.html", "#aiPromptInput"), ("classic.html", "#deckSpread .deck-card")):
                 assert page.goto(base + name).from_service_worker
                 expect(page.locator(selector).first).to_be_visible()
         finally:
@@ -303,6 +429,8 @@ def main():
                 verify_proxy(browser, base, proxy)
                 bounds(browser, base)
                 bounds(browser, f"http://127.0.0.1:{android.server_port}/", True)
+                lenormand(browser, base)
+                lenormand(browser, f"http://127.0.0.1:{android.server_port}/", True)
                 celestial(browser, base)
                 backup(browser, base)
                 offline(browser, base, web, proxy)

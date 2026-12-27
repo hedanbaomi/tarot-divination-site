@@ -69,7 +69,7 @@ test('production manifests are disjoint and keep platform implementations outsid
   const all = [...androidOnly, ...platformOwned, ...shared, ...webOnly];
   assert.equal(new Set(all).size, all.length);
   for (const file of ['js/lxxxi-data.js', 'js/history-ui.js', 'js/classic/app.js', 'js/i18n.js']) assert.ok(shared.includes(file));
-  for (const file of ['index.html', 'classic.html', 'ai.html', 'LICENSE.md', 'js/lxxxi-media.js']) assert.ok(platformOwned.includes(file));
+  for (const file of ['index.html', 'classic.html', 'ai.html', 'lenormand.html', 'LICENSE.md', 'js/lxxxi-media.js']) assert.ok(platformOwned.includes(file));
   for (const file of ['css/android-shell.css', 'js/android-i18n-overrides.js', 'js/back-handler.js']) assert.ok(androidOnly.includes(file));
   for (const file of ['sw.js', 'manifest.webmanifest', 'js/web-analytics.js', 'js/web-telemetry.js', 'js/web-announcements.js', 'js/pwa-register.js']) assert.ok(webOnly.includes(file));
 });

@@ -2,7 +2,7 @@
 
 # Quareia Divination Website
 
-An unofficial, frontend-only divination website supporting three decks: **Tarot**, **Mystagogus**, and **LXXXI — The Magician's Deck**. The interface offers one-click **Simplified Chinese / English** switching. Swipe horizontally through the deck, tap any card to draw it, and reveal the reading when the spread is complete. Tarot supports upright/reversed readings, Major and Minor Arcana filters, and the Chapter 6 layouts. Mystagogus and LXXXI remain upright-only because their guidebooks do not provide reversed meanings. The experience is optimized for comfortable one-handed use on mobile devices.
+The main table of this unofficial, frontend-only website supports **Tarot**, **Mystagogus**, and **LXXXI — The Magician's Deck**. [Petit Lenormand](lenormand.html) has a separate table. The interface offers one-click **Simplified Chinese / English** switching. Swipe horizontally through the deck, tap any card to draw it, and reveal the reading when the spread is complete. Tarot supports upright/reversed readings, Major and Minor Arcana filters, and the Chapter 6 layouts. Mystagogus and LXXXI remain upright-only because their guidebooks do not provide reversed meanings. The experience is optimized for comfortable one-handed use on mobile devices.
 
 This project is not affiliated with, sponsored by, or endorsed by Quareia, Josephine McCarthy, the associated artists, or any publisher.
 
@@ -18,17 +18,26 @@ https://hedanbaomi.github.io/tarot-divination-site/
 
 The core reading experience is a static frontend. Announcements, optional anonymous usage statistics, and Cloudflare Web Analytics require a network connection; AI chat connects to the model provider you configure.
 
+## Petit Lenormand
+
+On the web and Android, select **Lenormand** under **Advanced setup → Deck** on the modern table or **Reading Setup → Deck** on the classic table. The separate table shares the language and eight themes, and remembers its own last spread. All 36 cards are upright. See the [individual scan credits](assets/cards/lenormand/SOURCE.md) for the Geûens-Seaux edition held by the Bibliothèque nationale de France.
+
+- Choose a daily card, pair, line of three or five, nine-card box or either Grand Tableau (8×4+4 or 9×4). Pick from the fan or deal the rest. Enlarge a tableau to locate a card, its house and its neighbours.
+- Open a revealed card or the card library for bilingual interpretations, relationships, work, resources and houses. Each of the 630 distinct pairs has a shared example. Swap the order to compare the two roles.
+- Revealing the full spread saves the question and ordered cards in local Lenormand history. The main table's card statistics, notes and reading backups stay separate. Clearing site or app data erases local readings.
+- Open an AI reading from the table or history. The chat keeps a copy even if the original is deleted. Sending a message shares the question and reading context with your chosen model provider. Optional completion statistics add only the deck and card count to the standard anonymous event.
+
 ## Web PWA and the iOS Home Screen
 
 Open the site in Safari on iPhone or iPad and choose **Share → Add to Home Screen**. If **Open as Web App** appears, turn it on and tap **Add**. Stay online the first time you open it from the Home Screen so the browser can save the offline files.
 
-Once those files are ready, both reading interfaces work offline. You can draw and reveal cards, read the full meanings and spreads for all three decks, and use local history, draw statistics, and card notes. The browser keeps up to 96 previously viewed Tarot and Mystagogus card images. Clearing site data removes the cache. LXXXI artwork and AI model replies require a connection. The AI workspace can still open locally saved chats offline.
+Once those files are ready, both reading interfaces work offline. You can draw and reveal cards, read the full meanings and spreads for all three decks, and use local history, draw statistics, and card notes. The browser keeps up to 96 previously viewed Tarot, Mystagogus and Lenormand images in one shared cache. Clearing site data removes the cache. LXXXI artwork and AI model replies require a connection. The AI workspace can still open locally saved chats offline.
 
 ## Android App
 
 This project also provides a free offline Android version (`android-demo/`), wrapping the website into a phone-friendly offline experience:
 
-- The same three decks (Tarot / Mystagogus / LXXXI), Simplified Chinese / English switching, and local reading history as the website
+- The same three main decks and independent Lenormand table, with bilingual controls and local history
 - Core features are fully offline and require no account; anonymous usage statistics (disable them anytime from the About screen), announcement/update checks, and external links need network access
 - Requires Android 7.0 (API 24) or newer. Download the release-signed APK from GitHub Releases:
 
@@ -96,6 +105,7 @@ Mystagogus provides its 18-card signature layout. LXXXI provides four Chapter 10
 ```text
 .
 ├── index.html / classic.html / ai.html   # Redesigned table, classic table and AI workbench
+├── lenormand.html                       # Separate table and js/lenormand*.js modules
 ├── css/
 │   ├── styles.css / redesign.css          # Base styles and redesigned themes
 │   └── ai-chat.css / card-notes.css / reading-image.css …

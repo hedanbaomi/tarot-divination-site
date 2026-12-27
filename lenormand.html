@@ -1,0 +1,241 @@
+<!doctype html>
+<html class="ui2" lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060919">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <title>雷诺曼 · Petit Lenormand</title>
+  <script>
+    (function () {
+      try {
+        var allowed = { celestial: 1, parchment: 1, ember: 1, grove: 1, "grove-light": 1, jade: 1, dusk: 1, ash: 1 };
+        var stored = localStorage.getItem("quareia-divination-theme");
+        document.documentElement.setAttribute("data-theme", allowed[stored] ? stored : "celestial");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "celestial");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css?v=56d37878">
+  <link rel="stylesheet" href="css/redesign.css?v=8eee3914">
+  <link rel="stylesheet" href="css/lenormand.css?v=625da980">
+</head>
+<body class="lenormand">
+  <div class="sky-moon" id="skyMoon" role="button" tabindex="0"
+    data-i18n-aria-label="theme.toggle" aria-label="切换界面主题">
+    <img class="sky-sun-blank" data-src="assets/icons/parchment-sun-blank.webp" alt="" draggable="false">
+    <img class="sky-sun" data-src="assets/icons/parchment-sun.webp" alt="" draggable="false">
+    <div class="sky-face">
+      <img class="sky-face-art" data-theme-face="celestial" data-src="assets/icons/sky-face-celestial.webp" alt="" draggable="false">
+      <img class="sky-face-art" data-theme-face="ember" data-src="assets/icons/sky-face-ember.webp" alt="" draggable="false">
+      <img class="sky-face-art" data-theme-face="grove" data-src="assets/icons/sky-face-grove.webp" alt="" draggable="false">
+      <span class="sky-eyelid sky-eyelid-l"></span>
+      <span class="sky-eyelid sky-eyelid-r"></span>
+    </div>
+  </div>
+  <span class="theme-toast" id="themeToast" aria-live="polite"></span>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="star" viewBox="0 0 40 40">
+      <path d="M20 0Q22 19 40 20Q22 21 20 40Q18 21 0 20Q18 19 20 0" fill="currentColor"/>
+      <path d="M7 7 20 16 33 7 24 20 33 33 20 24 7 33 16 20Z" fill="currentColor"/>
+      <circle cx="20" cy="20" r="3" fill="var(--bg-card-back)"/>
+    </symbol>
+    <symbol id="backArt" viewBox="0 0 100 148">
+      <defs>
+        <pattern id="weave" width="12" height="16" patternUnits="userSpaceOnUse">
+          <path d="M0 0 12 16M12 0 0 16" fill="none" stroke="currentColor" stroke-width=".55"/>
+          <path d="M0 3 2.25 0M9.75 0 12 3M0 13 2.25 16M9.75 16 12 13" fill="none" stroke="currentColor" stroke-width=".4"/>
+          <circle cx="6" cy="8" r="1.2" fill="currentColor"/>
+        </pattern>
+        <g id="petal" fill="none" stroke="currentColor" stroke-width=".8">
+          <path d="M50 74Q36 60 50 44Q64 60 50 74M50 70Q43 55 50 50Q57 55 50 70"/>
+          <path d="M50 55V40M50 45Q39 42 40 35Q48 36 50 45M50 45Q61 42 60 35Q52 36 50 45"/>
+        </g>
+      </defs>
+      <rect x="3" y="3" width="94" height="142" rx="4" fill="var(--bg-card-back)"/>
+      <g fill="none" stroke="currentColor">
+        <rect x="6" y="6" width="88" height="136" rx="3"/>
+        <rect x="9" y="9" width="82" height="130" rx="1" fill="url(#weave)"/>
+        <path d="M11 37Q33 34 36 11H64Q67 34 89 37V111Q67 114 64 137H36Q33 114 11 111Z" stroke-width="1.2"/>
+        <ellipse cx="50" cy="74" rx="35" ry="51" fill="var(--bg-card-back)"/>
+        <ellipse cx="50" cy="74" rx="32" ry="48" stroke-dasharray="1 2"/>
+        <circle cx="50" cy="74" r="25"/>
+      </g>
+      <use href="#petal"/><use href="#petal" transform="rotate(180 50 74)"/>
+      <use href="#petal" transform="rotate(90 50 74) scale(1 .75) translate(0 24.67)"/>
+      <use href="#petal" transform="rotate(270 50 74) scale(1 .75) translate(0 24.67)"/>
+      <use href="#star" x="31" y="55" width="38" height="38"/>
+      <use href="#star" x="44" y="11" width="12" height="12"/>
+      <use href="#star" x="44" y="125" width="12" height="12"/>
+    </symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="masthead-brand">
+      <h1 data-label="title">雷诺曼</h1>
+      <p class="subtitle">PETIT LENORMAND · 36</p>
+    </div>
+    <nav class="masthead-actions">
+      <a class="btn-mini nav-link" id="home" href="index.html">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+        <span data-label="home">主牌桌</span>
+      </a>
+      <button class="btn-mini" id="atlas" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></svg>
+        <span data-label="atlas">图鉴</span>
+      </button>
+      <button class="btn-mini" id="history" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l4 2"/></svg>
+        <span data-label="history">历史</span>
+      </button>
+      <button class="btn-mini language-toggle" id="languageToggle"><span id="languageToggleValue">EN</span></button>
+      <button class="btn-mini" id="themes" aria-haspopup="dialog" data-i18n="settings.theme">界面主题</button>
+    </nav>
+  </header>
+
+  <main>
+    <aside>
+      <h2 class="section-title" id="spreadsLabel" data-label="spreads">选择牌阵</h2>
+      <button id="switchSpread" aria-expanded="false" aria-controls="spreads">
+        <span id="currentSpread"></span><span data-label="switch">更换牌阵</span>
+      </button>
+      <div id="spreads" role="group" aria-labelledby="spreadsLabel"></div>
+      <button id="edition" aria-haspopup="dialog">
+        <span class="samples" aria-hidden="true">
+          <img src="assets/cards/lenormand/01.jpeg" alt="">
+          <img src="assets/cards/lenormand/09.jpeg" alt="">
+          <img src="assets/cards/lenormand/03.jpeg" alt="">
+        </span>
+        <span data-label="collection">经典雷诺曼 · 36 张</span>
+        <small>Geûens-Seaux · Bruges</small>
+      </button>
+    </aside>
+    <section class="felt" aria-labelledby="spreadHeading">
+      <div class="layout-head">
+        <button id="edit" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1 1-5ZM14 6l4 4M14 20h7"/></svg>
+          <span data-label="ask">记录问题</span>
+        </button>
+        <h2 id="spreadHeading"></h2>
+        <button id="shuffle">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h3c6 0 8 12 14 12h3m-4-4 4 4-4 4M2 18h3c6 0 8-12 14-12h3m-4-4 4 4-4 4"/></svg>
+          <span data-label="shuffle">洗牌</span>
+        </button>
+      </div>
+      <p id="questionText" dir="auto" hidden></p>
+      <p id="guide"></p>
+      <div class="board-scroll"><div id="board"></div></div>
+      <div id="tools" hidden>
+        <button id="zoom" aria-pressed="false"></button>
+        <label><span data-label="find">找牌</span><select id="focus"></select></label>
+      </div>
+      <div id="draw">
+        <p class="progress" role="status"><span id="hint"></span><span id="count"></span></p>
+        <div id="fan" role="group" aria-labelledby="hint"></div>
+      </div>
+      <div id="reading" hidden></div>
+      <div class="actions">
+        <a class="primary" id="readingAiBtn" data-i18n="reading.ai" href="ai.html" hidden>AI 解牌</a>
+        <button id="action" class="primary"></button>
+      </div>
+      <p id="saved" role="status"></p>
+    </section>
+  </main>
+  <footer>
+    <span data-label="credit">牌面馆藏</span> ·
+    <a href="https://gallica.bnf.fr/ark:/12148/btv1b10529584r" target="_blank" rel="noopener noreferrer">Bibliothèque nationale de France</a>
+    · <a href="https://commons.wikimedia.org/wiki/Category:Jeu_de_cartes_divinatoire,_dit_%22Petit_Lenormand%22_-_estampe_-_btv1b10529584r"
+         target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>
+    <button id="webTelemetryToggle" type="button" hidden></button>
+  </footer>
+
+  <dialog id="themePanel" aria-labelledby="themePickerLabel">
+    <header>
+      <h2 id="themePickerLabel" data-i18n="settings.theme">界面主题</h2>
+      <button class="close" data-dismiss data-label-aria="close">×</button>
+    </header>
+          <div class="theme-swatches" id="themeSwatches" role="radiogroup"
+            aria-labelledby="themePickerLabel" data-i18n-aria-label="settings.themeAria">
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="celestial"
+              aria-checked="true">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.celestial">星夜秘境</span>
+            </button>
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="parchment"
+              aria-checked="false">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.parchment">羊皮纸晨光</span>
+            </button>
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="ember"
+              aria-checked="false">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.ember">余烬圣堂</span>
+            </button>
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="grove"
+              aria-checked="false">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.grove">密林祭坛</span>
+            </button>
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="grove-light"
+              aria-checked="false">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.groveLight">密林祭坛（明亮版）</span>
+            </button>
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="jade"
+              aria-checked="false">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.jade">青玉纸</span>
+            </button>
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="dusk"
+              aria-checked="false">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.dusk">暮紫</span>
+            </button>
+            <button type="button" class="theme-swatch" role="radio" data-theme-id="ash"
+              aria-checked="false">
+              <span class="theme-swatch-preview" aria-hidden="true"></span>
+              <span data-i18n="theme.ash">素灰</span>
+            </button>
+          </div>
+  </dialog>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <header>
+      <h2 id="panelTitle"></h2>
+      <button class="close" data-dismiss data-label-aria="close">×</button>
+    </header>
+    <div id="panelBody"></div>
+  </dialog>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <button class="close" data-dismiss data-label-aria="close">×</button>
+    <div id="detailBody"></div>
+    <div class="pages"><button id="prev" data-label="prev">上一张</button><button id="next" data-label="next">下一张</button></div>
+  </dialog>
+  <dialog id="confirmDialog" aria-labelledby="confirmDialogTitle" aria-describedby="confirmMessage">
+    <div>
+      <small class="confirm-kicker">PETIT LENORMAND</small>
+      <h2 id="confirmDialogTitle"></h2>
+      <p id="confirmMessage"></p>
+      <div class="confirm-actions">
+        <button id="confirmCancelBtn"></button>
+        <button class="primary" id="confirmProceedBtn"></button>
+      </div>
+    </div>
+  </dialog>
+  <script src="js/i18n.js?v=15d1a58f"></script>
+  <script src="js/theme.js?v=44965632"></script>
+  <script src="js/celestial-sky.js?v=cdd21006" defer></script>
+  <script src="js/platform.js?v=9329788c"></script>
+  <script src="js/web-telemetry.js?v=cbf3917d"></script>
+  <script src="js/dialogs.js?v=662f01fb"></script>
+  <script src="js/lenormand.js?v=720b5886"></script>
+  <script src="js/lenormand-pairs.js?v=7e14b4f7"></script>
+  <script src="js/lenormand-ui.js?v=6868c13a"></script>
+  <script src="js/pwa-register.js?v=9bbd33e1"></script>
+</body>
+</html>

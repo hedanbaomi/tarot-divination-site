@@ -39,6 +39,23 @@ class TelemetryControllerTest {
     }
 
     @Test
+    fun lenormandReadingsRespectSpreadSizesAndOptOut() {
+        val payloads = mutableListOf<org.json.JSONObject>()
+        TelemetryController.setSenderForTesting { payloads.add(it); true }
+        val bridge = TelemetryBridge()
+        for (count in 0..37) bridge.logReadingCompleted("lenormand", count)
+        assertTrue(TelemetryController.awaitIdleForTesting())
+        assertThat(payloads.map { it.getInt("card_count") }, `is`(listOf(1, 2, 3, 5, 9, 36)))
+        assertTrue(payloads.all {
+            it.getString("event") == "reading_completed" && it.getString("deck_type") == "lenormand"
+        })
+        TelemetryController.setEnabled(false)
+        bridge.logReadingCompleted("lenormand", 36)
+        assertTrue(TelemetryController.awaitIdleForTesting())
+        assertThat(payloads.size, `is`(6))
+    }
+
+    @Test
     fun aiUsageValidatesFieldsAndPreservesUnknownAndZero() {
         val payloads = mutableListOf<org.json.JSONObject>()
         TelemetryController.setSenderForTesting { payloads.add(it); true }

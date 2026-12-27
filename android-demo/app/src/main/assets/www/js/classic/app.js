@@ -1517,6 +1517,16 @@
   async function handleDeckChange() {
     var newDeck = el.deckSelect.value;
     if (newDeck === deckType) return;
+    if (newDeck === "lenormand") {
+      // Navigation only. Keep this table's deck and saved spread intact, even on Back.
+      el.deckSelect.value = deckType;
+      syncCustomSelectVisuals();
+      var canLeave = historyUiController
+        ? await historyUiController.canLeaveForLenormand(!isFreeform() && spread.length > 0)
+        : await confirmIfSpread(t("lenormand.leave"));
+      if (canLeave) window.location.assign("lenormand.html");
+      return;
+    }
     if (!(await confirmIfSpread(t("confirm.deck")))) {
       el.deckSelect.value = deckType;
       return;

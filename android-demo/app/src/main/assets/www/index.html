@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/styles.css?v=56d37878">
   <link rel="stylesheet" href="css/free-board.css?v=1df82a4f">
   <link rel="stylesheet" href="css/custom-spreads.css?v=976723b3">
-  <link rel="stylesheet" href="css/redesign.css?v=505a6c5a">
+  <link rel="stylesheet" href="css/redesign.css?v=8eee3914">
   <link rel="stylesheet" href="css/android-shell.css?v=07636eab">
   <link rel="stylesheet" href="css/card-notes.css?v=f8c5b711">
   <link rel="stylesheet" href="css/lxxxi-realms.css?v=7810ea5b">
@@ -722,9 +722,10 @@
         <div class="setting-group">
           <label for="deckSelect" data-i18n="settings.deck">牌组</label>
           <select id="deckSelect">
-            <option value="tarot" data-i18n="deck.tarotOption">塔罗牌（Rider–Waite 体系）</option>
-            <option value="mystagogus" data-i18n="deck.mystagogusOption">M 牌（Mystagogus）</option>
-            <option value="lxxxi" data-i18n="deck.lxxxiOption">LXXXI 魔法牌（奎瑞亚）</option>
+            <option value="tarot" data-seg-label="deck.shortTarot" data-i18n="deck.tarotOption">塔罗牌（Rider–Waite 体系）</option>
+            <option value="mystagogus" data-seg-label="deck.shortM" data-i18n="deck.mystagogusOption">M 牌（Mystagogus）</option>
+            <option value="lxxxi" data-seg-label="deck.name.lxxxi" data-i18n="deck.lxxxiOption">LXXXI 魔法牌（奎瑞亚）</option>
+            <option value="lenormand" data-i18n="lenormand.open">雷诺曼</option>
           </select>
         </div>
         <div class="setting-group">
@@ -803,7 +804,7 @@
   <script src="js/spreads.js?v=ce79364a"></script>
   <script src="js/i18n-data-en.js?v=d6a2ccc1"></script>
   <script src="js/android-i18n-overrides.js?v=76089b09"></script>
-  <script src="js/i18n.js?v=18db526d"></script>
+  <script src="js/i18n.js?v=15d1a58f"></script>
   <script src="js/theme.js?v=44965632"></script>
   <script src="js/menu.js?v=454cbc87"></script>
   <script src="js/telemetry-notice.js?v=2e6caa67"></script>
@@ -825,15 +826,15 @@
   <script src="js/reading-image-ui.js?v=0ae6a8f4"></script>
   <script src="js/history-detail-ui.js?v=b2027de0"></script>
   <script src="js/history-stats-ui.js?v=17ab46a8"></script>
-  <script src="js/history-ui.js?v=23f0f1f5"></script>
-  <script src="js/ai-chat-store.js?v=e5f71612"></script>
+  <script src="js/history-ui.js?v=36d39548"></script>
+  <script src="js/ai-chat-store.js?v=918f3f4d"></script>
   <script src="js/full-backup.js?v=4eafca35"></script>
   <script src="js/full-backup-ui.js?v=1db7a4c3"></script>
   <script src="js/shuffle-gesture.js?v=495eb9f4"></script>
   <script src="js/free-board-ui.js?v=5f36df4a"></script>
   <script src="js/back-handler.js?v=04c13c66"></script>
   <script src="js/platform.js?v=9329788c"></script>
-  <script src="js/app.js?v=e73ffe35"></script>
+  <script src="js/app.js?v=448e03b8"></script>
   <script src="js/deck-ring.js?v=b844d121"></script>
   <script src="js/deck-shuffle.js?v=a4bf68d3"></script>
   <div class="spread-popover" id="spreadPopover" hidden role="dialog" aria-modal="false"
@@ -845,7 +846,7 @@
     <div class="spread-popover-body" id="spreadPopoverBody"></div>
   </div>
   <script src="js/spread-settings.js?v=8a74e9b7"></script>
-  <script src="js/segmented.js?v=26b94023"></script>
+  <script src="js/segmented.js?v=482fa352"></script>
   <script src="js/celestial-sky.js?v=cdd21006" defer></script>
   <script>
     (function () {

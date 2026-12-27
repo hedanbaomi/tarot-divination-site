@@ -37,6 +37,15 @@ works. Users should consult each file page and the law applicable in their
 jurisdiction. The underlying art is not claimed as project-authored content and
 is not relicensed under this project's AGPL or MPL grants.
 
+## Petit Lenormand
+
+The 36 historical faces in `assets/cards/lenormand/` and the matching Android
+directory come from the Geûens-Seaux edition (Bruges, c. 1895–1901), held by
+the Bibliothèque nationale de France, Gallica btv1b10529584r. Wikimedia Commons
+marks these scans as public domain under PD-old-assumed. The artist's death
+date is unknown. The artwork is excluded from the project's software licences.
+See the [individual scan pages and provenance](assets/cards/lenormand/SOURCE.md).
+
 ## Mystagogus
 
 Mystagogus artwork and related text are © Josephine McCarthy. Used with written

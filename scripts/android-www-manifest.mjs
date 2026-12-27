@@ -13,13 +13,13 @@ export const webOnly = [
 
 // These files exist on both surfaces and have independent implementations or licensing text.
 export const platformOwned = [
-  'index.html', 'classic.html', 'ai.html', 'LICENSE.md', 'js/lxxxi-media.js',
+  'index.html', 'classic.html', 'ai.html', 'lenormand.html', 'LICENSE.md', 'js/lxxxi-media.js',
   'assets/cards/LXXXI_SOURCE.md', 'assets/cards/m/SOURCE.md',
 ];
 
 const styles = [
   'ai-chat', 'card-notes', 'classic-shuffle', 'custom-spreads', 'free-board', 'full-backup',
-  'lxxxi-realms', 'reading-image', 'redesign', 'styles',
+  'lenormand', 'lxxxi-realms', 'reading-image', 'redesign', 'styles',
 ];
 const scripts = [
   'ai-chat-store', 'ai-context', 'ai-message-ui', 'ai-persona', 'ai-providers', 'ai-settings-ui', 'ai-skills', 'ai-telemetry', 'ai-ui',
@@ -27,7 +27,7 @@ const scripts = [
   'classic/celestial-sky', 'classic/messages', 'custom-selects', 'custom-spread-ui', 'custom-spreads',
   'deck-ring', 'deck-shuffle', 'dialogs', 'free-board-draft', 'free-board-model', 'free-board-ui',
   'full-backup', 'full-backup-ui', 'history-detail-ui', 'history-markdown', 'history-records', 'history-stats',
-  'history-stats-ui', 'history-store', 'history-ui', 'i18n-data-en', 'i18n', 'lxxxi-data', 'mystagogus-data',
+  'history-stats-ui', 'history-store', 'history-ui', 'i18n-data-en', 'i18n', 'lenormand', 'lenormand-ai', 'lenormand-pairs', 'lenormand-ui', 'lxxxi-data', 'mystagogus-data',
   'native-file-export', 'page-version', 'platform', 'reading-image', 'reading-image-ui', 'segmented',
   'shuffle-gesture', 'spread-settings', 'spreads', 'tarot-data', 'theme',
 ];
@@ -46,6 +46,8 @@ export const shared = [
   ...scripts.map(name => `js/${name}.js`),
   ...icons.map(name => `assets/icons/${name}.webp`),
   'assets/cards/SOURCE.md', 'assets/cards/m/m-back.jpeg',
+  'assets/cards/lenormand/SOURCE.md',
+  ...numberedCards('assets/cards/lenormand/', 1, 36),
   ...numberedCards('assets/cards/major-', 0, 22),
   ...numberedCards('assets/cards/m/m-', 1, 78),
   ...suits.flatMap(suit => ranks.map(rank => `assets/cards/minor-${suit}-${rank}.jpeg`)),

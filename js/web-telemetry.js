@@ -142,7 +142,8 @@
       return send("ai_usage", { request_id: requestId, model_id: modelId, usage_kind: usageKind, total_tokens: totalTokens === -1 ? null : totalTokens });
     },
     logReadingCompleted: function (deck, count) {
-      if (["tarot", "mystagogus", "lxxxi"].indexOf(deck) === -1 ||
+      if (["tarot", "mystagogus", "lxxxi", "lenormand"].indexOf(deck) === -1 ||
+          (deck === "lenormand" && [1, 2, 3, 5, 9, 36].indexOf(count) === -1) ||
           !Number.isInteger(count) || count < 1 || count > 81) return Promise.resolve(false);
       start();
       return send("reading_completed", { deck_type: deck, card_count: count });

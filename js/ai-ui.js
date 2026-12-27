@@ -107,6 +107,7 @@
   }
 
   function deckShortLabel(deckType) {
+    if (deckType === "lenormand") return isEnglishLocale() ? "Lenormand" : "雷诺曼";
     if (deckType === "mystagogus") return "Mystagogus";
     if (deckType === "lxxxi") return "LXXXI";
     return isEnglishLocale() ? "Tarot" : "塔罗";
@@ -332,6 +333,7 @@
     if (!store) return matches;
     var keys = new Map();
     records.forEach(function (record) {
+      if (record.deckType === "lenormand") return;
       record.cards.forEach(function (card) {
         keys.set(record.deckType + ":" + card.cardId, { deck: record.deckType, id: card.cardId });
       });
@@ -612,12 +614,9 @@
     }
 
     function loadSelectableReadings() {
-      if (!historyStore) {
-        state.selectableReadings = [];
-        state.readingsById = Object.create(null);
-        return Promise.resolve([]);
-      }
-      return historyStore.listRecords("all").then(function (allRecords) {
+      var mainHistory = historyStore ? historyStore.listRecords("all") : Promise.resolve([]);
+      return mainHistory.catch(function () { return []; }).then(function (allRecords) {
+        if (global.LenormandAi) allRecords = allRecords.concat(global.LenormandAi.listRecords());
         var selectable = contextApi.filterSelectableHistoryRecords(allRecords);
         var map = Object.create(null);
         for (var i = 0; i < selectable.length; i += 1) {
@@ -762,6 +761,11 @@
       }
       if (isClassic) {
         target = "classic.html";
+      }
+      var snapshots = state.activeConversation && state.activeConversation.readingSnapshots;
+      if (snapshots && snapshots.length && snapshots.every(function (r) { return r.deckType === "lenormand"; })) {
+        target = "lenormand.html";
+        if (snapshots.length === 1 && /^lenormand-\d+$/.test(snapshots[0].id)) target += "#" + snapshots[0].id;
       }
       if (els.backToReading) {
         els.backToReading.setAttribute("href", target);
@@ -1253,6 +1257,7 @@
     }
 
     function renderContextHeader() {
+      updateBackLink();
       refreshCardNotesPreview();
       var conv = state.activeConversation;
       if (!conv) {
@@ -2755,6 +2760,18 @@
         }
         if (state.readingsById[deepLinkReadingId]) {
           return createFreshConversation([deepLinkReadingId]);
+        }
+        if (deepLinkReadingId.indexOf("lenormand-") === 0) {
+          return confirmAction({
+            title: tr("lenormand.missing", null, "雷诺曼记录不可用", "Lenormand reading unavailable"),
+            message: tr("lenormand.missingHint", null, "这条记录已被删除或无法读取，未附加任何牌阵。",
+              "This reading was deleted or could not be loaded. No spread was attached."),
+            cancelLabel: tr("ai.backToReading", null, "返回占卜", "Back to reading"),
+            proceedLabel: tr("ai.newChat", null, "新建对话", "New chat")
+          }).then(function (startNew) {
+            if (startNew) return createFreshConversation();
+            global.location.replace("lenormand.html");
+          });
         }
       }
       return refreshConversationsList();

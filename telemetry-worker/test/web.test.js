@@ -94,6 +94,23 @@ test("browser visits, active browsers and readings reach the shared worker and a
   assert.equal(db.all("SELECT * FROM install_state").length, 3);
 });
 
+test("Lenormand sends only valid spread sizes to the existing reading slots", async () => {
+  const analytics = mockAnalytics();
+  const page = browser({ env: makeEnv({ db: createMockD1(), analytics }) });
+  await settle();
+  const telemetry = page.window.DivinationWebTelemetry;
+  const sizes = [1, 2, 3, 5, 9, 36];
+  for (const count of [...sizes, 0, 4, 6, 8, 10, 35, 37, 81, "3", 2.5]) {
+    assert.equal(await telemetry.logReadingCompleted("lenormand", count), sizes.includes(count));
+  }
+  telemetry.setEnabled(false);
+  assert.equal(await telemetry.logReadingCompleted("lenormand", 36), false);
+  const readings = page.calls.filter(call => call.event.event === "reading_completed");
+  assert.deepEqual(readings.map(call => call.event.card_count), sizes);
+  const points = analytics.points.filter(point => point.blobs[0] === "reading_completed");
+  assert.deepEqual(points.map(point => [point.blobs[2], point.doubles[0]]), sizes.map(n => ["lenormand", n]));
+});
+
 test("collector stays off in local/native contexts, without storage, and after opt-out", async () => {
   for (const options of [
     { location: { hostname: "localhost" } }, { location: { protocol: "http:" } },

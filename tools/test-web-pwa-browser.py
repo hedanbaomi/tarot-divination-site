@@ -28,7 +28,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not path.startswith(site.scope):
             return self.send_error(404)
         relative = path[len(site.scope):] or "index.html"
-        if not (relative in {"index.html", "classic.html", "ai.html", "manifest.webmanifest", "sw.js"}
+        if not (relative in {"index.html", "classic.html", "ai.html", "lenormand.html", "manifest.webmanifest", "sw.js"}
                 or relative.startswith(("js/", "css/", "assets/"))):
             return self.send_error(404)
         if not (ROOT / relative).resolve().is_relative_to(ROOT):
@@ -80,10 +80,10 @@ def exercise(browser, server, prefix):
         assert not any(path.startswith("assets/cards/") for path in server.requests)
         installed = page.evaluate(CACHED_URLS)
         assert all(url.startswith(base) and "/assets/cards/" not in url for url in installed)
-        assert base + "ai.html" in installed
+        assert base + "ai.html" in installed and base + "lenormand.html" in installed
 
         sizes = {}
-        for card in ["assets/cards/major-00.jpeg", "assets/cards/m/m-01.jpeg"]:
+        for card in ["assets/cards/major-00.jpeg", "assets/cards/m/m-01.jpeg", "assets/cards/lenormand/01.jpeg"]:
             with page.expect_response(lambda r: r.url == base + card) as visited:
                 sizes[card] = page.evaluate(DECODE, card)
             assert visited.value.from_service_worker and min(sizes[card]) > 100
@@ -116,6 +116,12 @@ def exercise(browser, server, prefix):
           const store = DivinationCardNotesStore.createStore({isKnownCard: () => true});
           await store.save('tarot', 'major-00', 'offline test', null);
         }""")
+        assert page.goto(base + "lenormand.html").from_service_worker
+        page.locator("#action").click()
+        page.locator("#action").click()
+        expect(page.locator("#reading .pair-text")).to_be_visible()
+        assert page.evaluate("Lenormand.records()[0].cards.length") == 3
+        assert page.evaluate(DECODE, "assets/cards/lenormand/01.jpeg") == [580, 856]
         assert page.goto(base + "ai.html").from_service_worker
         assert page.reload().from_service_worker
         expect(page.locator("#aiPromptInput")).to_be_visible()

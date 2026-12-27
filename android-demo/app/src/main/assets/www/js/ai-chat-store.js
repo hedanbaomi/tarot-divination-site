@@ -1130,6 +1130,8 @@
             metaParts.push("Mystagogus");
           } else if (snap.deckType === "lxxxi") {
             metaParts.push("LXXXI");
+          } else if (snap.deckType === "lenormand") {
+            metaParts.push(isEnglish ? "Lenormand" : "雷诺曼");
           } else {
             metaParts.push(snap.deckType);
           }

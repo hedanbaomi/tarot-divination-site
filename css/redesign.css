@@ -3175,6 +3175,10 @@ html.ui2 .seg-thumb {
 html.ui2 .settings-panel .seg { background: rgba(0, 0, 0, .3); }
 html.ui2 .settings-panel .seg-btn { font-size: 12px; }
 html.ui2 .settings-panel .seg-btn.is-on { box-shadow: none; }
+html.ui2 .settings-panel .seg[data-for="deckSelect"] .seg-btn {
+  flex: 1 0 auto;
+  padding-inline: clamp(2px, 2vw - 4px, 10px);
+}
 
 /* 自由画板上的牌名不能溢出到隔壁牌上去 */
 html.ui2 .free-table-card .spread-card-caption {
