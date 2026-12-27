@@ -182,21 +182,67 @@
   function draw(index, all = false) {
     if (drawn.length === spread.count) return;
     const keyboard = fan.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
-    drawn.push(...pile.splice(index, all ? spread.count - drawn.length : 1));
+    const start = drawn.length;
+    const dealt = pile.splice(index, all ? spread.count - start : 1);
+    drawn.push(...dealt);
     shuffled = false;
-    renderTable();
+    renderTable(dealt.map((_, i) => start + i));
     if (keyboard) (fan.children[Math.min(index, fan.childElementCount - 1)] || byId("action")).focus();
+  }
+
+  function animateReveal(before, turns) {
+    // The finished spread moves up and the two largest layouts also expand.
+    // Start at the old screen positions, including any in-flight movement.
+    const slots = Array.from(board.children);
+    for (const slot of slots) {
+      for (const motion of slot.getAnimations()) if (motion.id === "settle") motion.cancel();
+    }
+    const after = slots.map(slot => slot.getBoundingClientRect());
+    slots.forEach((slot, i) => {
+      const from = before[i], to = after[i];
+      if (!to.width || (from.x === to.x && from.y === to.y && from.width === to.width)) return;
+      slot.animate([
+        { translate: (from.x - to.x) + "px " + (from.y - to.y) + "px", scale: from.width / to.width },
+        { translate: "0px 0px", scale: 1 }
+      ], { id: "settle", duration: 500, easing: "cubic-bezier(.3,.6,.25,1)" });
+    });
+
+    const stagger = Math.min(95, 525 / Math.max(1, turns.length - 1));
+    turns.forEach((i, order) => {
+      const slot = slots[i];
+      const face = slot.querySelector(".face");
+      const reverse = element("span", "back");
+      const turn = element("span", "turning");
+      reverse.append(back());
+      face.replaceWith(turn);
+      turn.append(reverse, face);
+      const delay = order * stagger;
+      const flip = turn.animate([
+        { transform: "perspective(800px) rotateY(-180deg)" },
+        { transform: "perspective(800px) rotateY(0deg)" }
+      ], { duration: 600, delay, easing: "cubic-bezier(.35,.65,.25,1)", fill: "backwards" });
+      flip.onfinish = flip.oncancel = () => turn.replaceWith(face);
+      slot.querySelector(".caption").animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 190, delay: delay + 220, fill: "backwards" });
+    });
+    if (complete()) {
+      byId("reading").animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 230, delay: 320 + (turns.length - 1) * stagger, fill: "backwards" });
+    }
   }
 
   function reveal(index) {
     if (complete()) return;
-    if (index === undefined) drawn.forEach((_, i) => revealed.add(i));
-    else revealed.add(index);
+    const turns = index === undefined ? drawn.map((_, i) => i).filter(i => !revealed.has(i)) : [index];
+    const animate = board.animate && board.getAnimations && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const before = animate && Array.from(board.children, slot => slot.getBoundingClientRect());
+    turns.forEach(i => revealed.add(i));
     if (complete()) {
       save();
       focus = grand() ? 0 : Math.floor((spread.count - 1) / 2);
     }
-    renderTable();
+    renderTable(turns);
+    if (animate) animateReveal(before, turns);
     if (index !== undefined) board.children[index].focus({ preventScroll: true });
   }
 
@@ -246,11 +292,13 @@
     });
   }
 
-  function renderBoard(container, layout, ids, open) {
-    container.replaceChildren();
+  function renderBoard(container, layout, ids, open, changed) {
+    // A quick second tap should leave the first card's flip running.
+    if (!changed) container.replaceChildren();
     container.className = "grid size-" + layout.count;
     container.style.setProperty("--cols", layout.columns);
     for (let i = 0; i < layout.count; i++) {
+      if (changed && !changed.includes(i)) continue;
       const id = ids[i];
       const shown = id && (!open || open.has(i));
       const slot = element(id ? "button" : "div", "slot");
@@ -265,10 +313,13 @@
         slot.addEventListener("click", () => reveal(i));
       } else {
         slot.append(image(id), element("span", "caption", name(card(id))));
-        slot.addEventListener("click", () => showCard({ ids, layout, open }, i));
+        slot.addEventListener("click", () => {
+          if (!slot.querySelector(".turning")) showCard({ ids, layout, open }, i);
+        });
       }
       slot.setAttribute("aria-label", label + (shown ? " · " + numbered(id) : id ? " · " + t("revealOne") : ""));
-      container.append(slot);
+      if (changed) container.children[i].replaceWith(slot);
+      else container.append(slot);
     }
   }
 
@@ -355,7 +406,7 @@
     area.append(element("small", "", t("view")));
   }
 
-  function renderTable() {
+  function renderTable(changed) {
     const full = drawn.length === spread.count;
     document.querySelector(".felt").classList.toggle("finished", complete());
     document.querySelector(".felt").classList.toggle("dealing", !complete());
@@ -376,7 +427,7 @@
     byId("action").classList.toggle("secondary", !!savedRecord);
     byId("reading").hidden = !complete();
     byId("tools").hidden = !grand() || !complete();
-    renderBoard(board, spread, drawn, revealed);
+    renderBoard(board, spread, drawn, revealed, changed);
     board.classList.toggle("zoomed", zoomed);
     byId("zoom").setAttribute("aria-pressed", String(zoomed));
     byId("zoom").textContent = t(zoomed ? "fit" : "zoom");

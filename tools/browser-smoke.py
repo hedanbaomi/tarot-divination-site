@@ -214,6 +214,42 @@ def bounds(browser, base, android=False):
         print(f"{'Android assets' if android else 'Web'}: 3 pages, 3 widths, dialogs, modern/classic readings", flush=True)
 
 
+def lenormand_flips(browser, base):
+    with checked_context(browser, viewport={"width": 390, "height": 844}, locale="zh-CN",
+                         reduced_motion="no-preference", service_workers="block") as context:
+        context.route("**/*", route_external)
+        page = page_for(context)
+        page.goto(base + "lenormand.html")
+        loc = page.locator
+        loc("#action").click()
+        expect(loc("#board img")).to_have_count(0)
+        # Inspect the actual animations in the click task, before a slow runner can finish them.
+        assert page.evaluate("""() => {
+            const board = document.getElementById("board");
+            const turn = i => board.children[i].querySelector(".turning")?.getAnimations()[0];
+            board.children[0].click();
+            const first = turn(0);
+            if (!first || turn(1) || turn(2) || document.activeElement !== board.children[0]) return false;
+            first.pause();
+            board.children[0].click();
+            if (document.querySelector("#detail[open]") || Lenormand.records().length) return false;
+            document.getElementById("action").click();
+            const same = first === turn(0);
+            first.play();
+            return same && first.effect.getKeyframes()[0].transform.includes("rotateY")
+                && turn(1).effect.getTiming().delay === 0 && turn(2).effect.getTiming().delay > 0;
+        }""")
+        expect(loc("#board .turning")).to_have_count(0)
+        expect(loc("#board .face")).to_have_count(3)
+        assert page.evaluate("Lenormand.records().length") == 1
+        loc("#board button").first.click()
+        expect(loc("#detail")).to_be_visible()
+        page.keyboard.press("Escape")
+        loc("#action").click()
+        expect(loc("#board .empty")).to_have_count(3)
+        print("Lenormand: single flip, rapid tap, staggered reveal, details and reset", flush=True)
+
+
 def lenormand(browser, base, android=False):
     """Draw a real layout and inspect the AI wire payload using a local, intercepted provider."""
     requests = []
@@ -267,11 +303,13 @@ def lenormand(browser, base, android=False):
         expect(loc("#board button")).to_have_count(1)
         loc("#action").click()
         loc("#board button").first.click()
+        expect(loc("#board .turning")).to_have_count(0)
         assert not page.evaluate("calls.length")
         loc("#languageToggle").click()
         expect(loc("#board img")).to_have_count(1)
         loc("#action").click()
         expect(loc("#board img")).to_have_count(36)
+        expect(loc("#board .turning")).to_have_count(0)
         assert page.evaluate("async () => {const faces = [...document.querySelectorAll('#board img')];"
                              "await Promise.all(faces.map(e=>e.decode())); return new Set(faces.map(e=>e.src)).size===36;}")
         loc("#focus").select_option("29")
@@ -429,6 +467,8 @@ def main():
                 verify_proxy(browser, base, proxy)
                 bounds(browser, base)
                 bounds(browser, f"http://127.0.0.1:{android.server_port}/", True)
+                lenormand_flips(browser, base)
+                lenormand_flips(browser, f"http://127.0.0.1:{android.server_port}/")
                 lenormand(browser, base)
                 lenormand(browser, f"http://127.0.0.1:{android.server_port}/", True)
                 celestial(browser, base)
