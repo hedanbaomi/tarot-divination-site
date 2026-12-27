@@ -141,6 +141,7 @@ test("full-backup UI preview, cancel, selective restore, and Android native expo
   });
 
   const ids = [
+    "fullBackupIncludeAstrology",
     "fullBackupOpenBtn", "fullBackupDialog", "fullBackupCloseBtn", "fullBackupDialogTitle",
     "fullBackupStatus", "fullBackupRefreshBtn", "fullBackupLocalCounts", "fullBackupUnavailable",
     "fullBackupExportBtn", "fullBackupChooseBtn", "fullBackupImportInput", "fullBackupPreview",
@@ -165,13 +166,15 @@ test("full-backup UI preview, cancel, selective restore, and Android native expo
   let restoreCalls = [];
   let nativeExportCallback = null;
   let nativeSaveBusy = false;
+  let exportSections;
   const fakeCore = {
-    SECTION_KEYS: ["history", "cardNotes", "customSpreads", "aiChats", "preferences"],
+    SECTION_KEYS: ["history", "cardNotes", "customSpreads", "aiChats", "preferences", "astrology"],
     MAX_BACKUP_BYTES: 16 * 1024 * 1024,
     async inspectLocalCounts() {
-      return { history: 2, cardNotes: 1, customSpreads: 0, aiChats: 1, preferences: 2, unavailable: [] };
+      return { history: 2, cardNotes: 1, customSpreads: 0, aiChats: 1, preferences: 2, astrology: 1, unavailable: [] };
     },
-    async collectBackup() {
+    async collectBackup(_adapters, options) {
+      exportSections = options.sections;
       return {
         json: '{"format":"quareia-full-backup","version":1}',
         counts: { history: 2, cardNotes: 1, customSpreads: 0, aiChats: 1, preferences: 2 },
@@ -187,10 +190,11 @@ test("full-backup UI preview, cancel, selective restore, and Android native expo
         sections: {
           history: { records: [{}] },
           cardNotes: { notes: [{}] },
-          preferences: { theme: "parchment", locale: "en" }
+          preferences: { theme: "parchment", locale: "en" },
+          astrology: { records: [{}] }
         },
-        counts: { history: 1, cardNotes: 1, customSpreads: 0, aiChats: 0, preferences: 2 },
-        availableSections: ["history", "cardNotes", "preferences"]
+        counts: { history: 1, cardNotes: 1, customSpreads: 0, aiChats: 0, preferences: 2, astrology: 1 },
+        availableSections: ["history", "cardNotes", "preferences", "astrology"]
       };
     },
     async restoreBackup(parsed, selected) {
@@ -198,7 +202,8 @@ test("full-backup UI preview, cancel, selective restore, and Android native expo
       return {
         restored: {
           history: { imported: 1, remapped: 0 },
-          cardNotes: { imported: 1, skipped: 0 }
+          cardNotes: { imported: 1, skipped: 0 },
+          astrology: { imported: 1, skipped: 0, remapped: 0 }
         },
         appliedPreferences: selected.includes("preferences") ? { theme: "parchment" } : {},
         warnings: []
@@ -233,18 +238,26 @@ test("full-backup UI preview, cancel, selective restore, and Android native expo
   byId.fullBackupOpenBtn.click();
   await settle();
   assert.equal(ui.isOpen(), true);
-  assert.equal(byId.fullBackupLocalCounts.children.length, 5);
+  assert.equal(byId.fullBackupLocalCounts.children.length, 6);
+  assert.equal(byId.fullBackupIncludeAstrology.checked, true);
 
   // Android native export: busy, cancelled, saved, failed.
   nativeSaveBusy = true;
   byId.fullBackupExportBtn.click();
   await settle();
   assert.equal(byId.fullBackupStatus.textContent, context.DivinationI18n.t("fullBackup.exportBusy"));
+  assert.equal(exportSections.includes("astrology"), true);
+  byId.fullBackupIncludeAstrology.checked = false;
+  byId.fullBackupIncludeAstrology.dispatch("change");
+  byId.fullBackupRefreshBtn.click();
+  await settle();
+  assert.equal(byId.fullBackupIncludeAstrology.checked, false);
 
   nativeSaveBusy = false;
   byId.fullBackupExportBtn.click();
   await settle();
   nativeExportCallback({ cancelled: true });
+  assert.equal(exportSections.includes("astrology"), false);
   assert.equal(byId.fullBackupStatus.textContent, context.DivinationI18n.t("fullBackup.exportCancelled"));
 
   byId.fullBackupExportBtn.click();
@@ -265,7 +278,10 @@ test("full-backup UI preview, cancel, selective restore, and Android native expo
   byId.fullBackupImportInput.dispatch("change");
   await settle();
   assert.equal(byId.fullBackupPreview.hidden, false);
-  assert.equal(byId.fullBackupPreviewList.children.length, 3);
+  assert.equal(byId.fullBackupPreviewList.children.length, 4);
+  const astroCheckbox = byId.fullBackupPreviewList.children[3].children[0].children[0];
+  assert.equal(astroCheckbox.dataset.backupSection, "astrology");
+  assert.equal(astroCheckbox.checked, true);
   assert.equal(restoreCalls.length, 0);
 
   byId.fullBackupCancelBtn.click();
@@ -283,10 +299,10 @@ test("full-backup UI preview, cancel, selective restore, and Android native expo
 
   byId.fullBackupConfirmBtn.click();
   await settle();
-  assert.deepEqual(restoreCalls, [["history", "cardNotes"]]);
+  assert.deepEqual(restoreCalls, [["history", "cardNotes", "astrology"]]);
   assert.equal(byId.fullBackupPreview.hidden, true);
   assert.equal(byId.fullBackupSummary.hidden, false);
-  assert.equal(byId.fullBackupSummaryList.children.length, 2);
+  assert.equal(byId.fullBackupSummaryList.children.length, 3);
 
   // Back closes dialog synchronously.
   assert.equal(ui.handleBack(), true);

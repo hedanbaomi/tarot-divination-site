@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong
  * All network work runs on a single background thread. Any failure is swallowed
  * so telemetry can never affect launch, offline divination, or local history:
  *  - install_seen / daily_active: retried on the next online launch if they fail;
- *  - reading_completed: fire-and-forget (no retry).
+ *  - reading_completed / astrology_chart_completed: fire-and-forget (no retry).
  *
  * The whole subsystem can be turned off from the About screen; turning it off
  * deletes the local install hash immediately and stops all reporting.
@@ -216,13 +216,22 @@ internal object TelemetryController {
     fun logReadingCompleted(deckType: String, cardCount: Int) {
         if (deckType !in DECK_TYPES || cardCount !in 1..81) return
         if (deckType == "lenormand" && cardCount !in LENORMAND_COUNTS) return
+        logCompletion("reading_completed") {
+            put("deck_type", deckType)
+            put("card_count", cardCount)
+        }
+    }
+
+    fun logAstrologyChart(type: String) {
+        if (type !in CHART_TYPES) return
+        logCompletion("astrology_chart_completed") { put("chart_type", type) }
+    }
+
+    private fun logCompletion(event: String, fields: JSONObject.() -> Unit) {
         val queued: QueuedEvent? = synchronized(stateLock) {
             if (!isEnabledLocked()) return@synchronized null
             QueuedEvent(
-                payload = basePayload("reading_completed").apply {
-                    put("deck_type", deckType)
-                    put("card_count", cardCount)
-                },
+                payload = basePayload(event).apply(fields),
                 token = generation.get(),
                 slot = null,
                 onResult = {}
@@ -268,6 +277,10 @@ internal object TelemetryController {
 
     // ---------- Internals ----------
 
+    private val CHART_TYPES = setOf(
+        "natal", "transit", "synastry", "composite", "davison", "solar", "lunar",
+        "progression", "arc", "horary", "election", "relocation", "event", "draconic"
+    )
     private val DECK_TYPES = setOf("tarot", "mystagogus", "lxxxi", "lenormand")
     private val LENORMAND_COUNTS = setOf(1, 2, 3, 5, 9, 36)
 

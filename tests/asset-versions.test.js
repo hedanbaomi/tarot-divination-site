@@ -21,7 +21,7 @@ function fixture(t) {
   fs.writeFileSync(path.join(dir, "js", "app.js"), "const x = 1;\r\n");
   fs.writeFileSync(path.join(dir, "js", "with space.js"), "space\n");
   fs.writeFileSync(path.join(dir, "css", "site.css"), "body { color: red }\n");
-  for (const page of ["index.html", "classic.html", "ai.html", "lenormand.html"]) fs.writeFileSync(path.join(dir, page), "<!doctype html>\n");
+  for (const page of ["index.html", "classic.html", "ai.html", "lenormand.html", "astrology.html"]) fs.writeFileSync(path.join(dir, page), "<!doctype html>\n");
   return dir;
 }
 

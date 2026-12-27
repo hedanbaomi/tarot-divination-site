@@ -13,6 +13,13 @@
       "page.title": "Quareia 占卜 · Quareia Divination",
       "page.description": "Quareia 占卜：支持塔罗、Mystagogus（M 牌）与 LXXXI 魔法牌，轻点牌堆抽牌，翻牌解读，预设牌阵与正逆位模式。",
       "site.title": "Quareia 占卜",
+      "astro.open": "占星",
+      "astro.leave": "进入占星工作台后，当前未保存的牌或问题会丢失。要继续吗？",
+      "astro.continue": "进入占星",
+      "fullBackup.includeAstrology": "包含占星资料（星盘、出生资料、默认参考地、备注和研习日志）",
+      "fullBackup.section.astrology": "占星资料",
+      "fullBackup.count.astrology": "{count} 项",
+      "fullBackup.summary.astrology": "占星资料 · 导入 {imported} 项，跳过已有 {skipped} 项，另存冲突 {remapped} 项",
       "lenormand.open": "雷诺曼",
       "lenormand.leave": "进入雷诺曼牌桌后，当前未保存的牌或问题会丢失。要继续吗？",
       "lenormand.continue": "进入雷诺曼",
@@ -371,7 +378,7 @@
       "attribution.quareiaLink": "Quareia 官网",
       "attribution.quoteCite": "— Josephine McCarthy",
       "attribution.quoteZh": "（中文参考译文：「虽然数字占卜工具在紧急情况下可能会有用，但占卜师用双手亲自接触和洗牌的互动更安全，准确度也更高，且力量强大得多。」原文以英文为准。）",
-      "privacy.analytics": "本站使用匿名浏览器标识，将访问量、活跃浏览器、完成解牌次数、AI 模型 ID / Token 用量 / 对话轮数及国家/省州级地区分布汇总至与手机端共用的统计后台，可随时关闭；另使用 Cloudflare Web Analytics 统计访问量与页面性能。不收集邮箱、占卜内容、抽牌结果或本地历史记录。",
+      "privacy.analytics": "本站使用匿名浏览器标识，将访问量、活跃浏览器、完成解牌次数、星盘类型与排盘次数、AI 模型 ID / Token 用量 / 对话轮数及国家/省州级地区分布汇总至与手机端共用的统计后台，可随时关闭。另使用 Cloudflare Web Analytics 统计访问量与页面性能。不收集邮箱、占卜内容、抽牌结果、出生资料、星位、笔记或本地历史记录。",
       "privacy.telemetryDisable": "关闭统一使用统计",
       "privacy.telemetryEnable": "开启统一使用统计",
       "source.tarot": "参考《21世纪的塔罗技能》与 Quareia 训练语境整理",
@@ -769,10 +776,10 @@
       ,"fullBackup.kicker": "FULL BACKUP"
       ,"fullBackup.title": "全量备份与恢复"
       ,"fullBackup.closeLabel": "关闭全量备份与恢复"
-      ,"fullBackup.privacyMain": "全量备份包含：占卜历史、卡牌笔记、自定义牌阵、AI 对话记录，以及界面主题与语言偏好。所有导出与恢复均在本机本地完成，不经过任何网络上传。"
+      ,"fullBackup.privacyMain": "在本机备份占卜历史、卡牌笔记、自定义牌阵、AI 对话、界面偏好和选中的占星资料。备份和恢复不会上传文件。"
       ,"fullBackup.privacySecurity": "安全提示：出于隐私保护，全量备份明确不包含 AI API Key、模型端点或服务商配置；更换设备后请在 AI 设置中重新填写密钥。"
       ,"fullBackup.exportTitle": "导出本机数据"
-      ,"fullBackup.exportDesc": "将当前设备上的各模块数据打包为单个 JSON 文件，便于换设备迁移或长期归档。"
+      ,"fullBackup.exportDesc": "生成一份明文 JSON 文件。星盘、笔记和对话可能含个人资料，请妥善保管。"
       ,"fullBackup.refresh": "刷新统计"
       ,"fullBackup.countsAria": "本地数据统计"
       ,"fullBackup.loadingCounts": "正在读取本地数据统计…"
@@ -850,6 +857,13 @@
       "page.description": "Quareia-inspired divination with Rider-Waite Tarot, Mystagogus, and LXXXI decks, hand-picked card drawing, guided spreads, and upright or reversed Tarot readings.",
       "site.title": "Quareia Divination",
       "site.subtitle": "TAROT · MYSTAGOGUS · LXXXI",
+      "astro.open": "Astrology",
+      "astro.leave": "Unsaved cards or questions will be lost when you open Astrology. Continue?",
+      "astro.continue": "Open Astrology",
+      "fullBackup.includeAstrology": "Include astrology data (charts, birth details, saved reference city, notes and journals)",
+      "fullBackup.section.astrology": "Astrology data",
+      "fullBackup.count.astrology": "{count} items",
+      "fullBackup.summary.astrology": "Astrology · {imported} imported, {skipped} skipped, {remapped} saved as new",
       "lenormand.open": "Lenormand",
       "lenormand.leave": "Opening Lenormand will discard unsaved cards or questions. Continue?",
       "lenormand.continue": "Open Lenormand",
@@ -1207,7 +1221,7 @@
       "attribution.quareiaLink": "Official Quareia website",
       "attribution.quoteCite": "— Josephine McCarthy",
       "attribution.quoteZh": "(Chinese reference translation is shown on the Chinese interface; the English original is authoritative.)",
-      "privacy.analytics": "This site uses an anonymous browser identifier to combine visits, active browsers, completed readings, AI model IDs / token usage / conversation rounds, and coarse country/region statistics with mobile statistics; you can turn this off at any time. Cloudflare Web Analytics separately measures traffic and performance. It does not collect email addresses, reading questions, card results, or locally stored history.",
+      "privacy.analytics": "This site uses an anonymous browser identifier to combine visits, active browsers, completed readings, astrology chart counts by type, AI model IDs / token usage / conversation rounds, and coarse country/region statistics with mobile statistics. You can turn this off at any time. Cloudflare Web Analytics separately measures traffic and performance. Usage reporting does not collect email addresses, reading questions, card results, birth details, chart positions, notes, or locally stored history.",
       "privacy.telemetryDisable": "Turn off unified usage statistics",
       "privacy.telemetryEnable": "Turn on unified usage statistics",
       "source.tarot": "Based on Tarot Skills for the 21st Century and the Quareia training context",
@@ -1604,10 +1618,10 @@
       "fullBackup.kicker": "FULL BACKUP",
       "fullBackup.title": "Full Backup & Restore",
       "fullBackup.closeLabel": "Close Full Backup & Restore",
-      "fullBackup.privacyMain": "Full backup includes Reading History, Card Notes, Custom Spreads, AI Chats, and Theme/Language preferences. Everything is processed locally on this device with zero network upload.",
+      "fullBackup.privacyMain": "Back up reading history, card notes, custom spreads, AI chats, preferences and selected astrology data locally. Files are never uploaded during backup or restore.",
       "fullBackup.privacySecurity": "Security notice: For your safety, full backups explicitly exclude AI API keys, model endpoints, and provider settings. Re-enter your API key in AI Settings on a new device.",
       "fullBackup.exportTitle": "Export local data",
-      "fullBackup.exportDesc": "Bundle all supported modules on this device into a single JSON file for device migration or safekeeping.",
+      "fullBackup.exportDesc": "One plain-text JSON file. Charts, notes and conversations may contain personal information. Keep it private.",
       "fullBackup.refresh": "Refresh counts",
       "fullBackup.countsAria": "Local data counts",
       "fullBackup.loadingCounts": "Reading local data counts…",

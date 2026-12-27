@@ -11,7 +11,7 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const scope = "https://host.example/tarot-divination-site/";
 const source = read("sw.js");
 
-test("manifest and PNGs install at the current subpath; all four entry points are Web-only", () => {
+test("manifest and PNGs install at the current subpath; all five entry points are Web-only", () => {
   const manifest = JSON.parse(read("manifest.webmanifest"));
   assert.equal(manifest.id, "./");
   assert.equal(manifest.start_url, "./");
@@ -38,7 +38,7 @@ test("manifest and PNGs install at the current subpath; all four entry points ar
     assert.equal(png.readUInt32BE(16), size);
     assert.equal(png.readUInt32BE(20), size);
   }
-  for (const file of ["index.html", "classic.html", "ai.html", "lenormand.html"]) {
+  for (const file of ["index.html", "classic.html", "ai.html", "lenormand.html", "astrology.html"]) {
     const html = read(file);
     const head = html.slice(0, html.indexOf("</head>"));
     assert.match(head, /rel="manifest" href="manifest\.webmanifest"/);
@@ -118,7 +118,7 @@ function worker(fetchImpl = async request => {
   };
 }
 
-test("install saves all four pages and their versioned dependencies atomically, without card art", async () => {
+test("install saves all five pages and their versioned dependencies atomically, without card art", async () => {
   const w = worker();
   await w.lifecycle("install");
   const paths = new Set(w.installed.map(request => {
@@ -127,7 +127,7 @@ test("install saves all four pages and their versioned dependencies atomically, 
     assert.ok(!request.url.includes("assets/cards/") && !request.url.endsWith(".webp"));
     return request.url.slice(scope.length);
   }));
-  for (const page of ["index.html", "classic.html", "ai.html", "lenormand.html"]) {
+  for (const page of ["index.html", "classic.html", "ai.html", "lenormand.html", "astrology.html"]) {
     assert.ok(paths.has(page));
     for (const match of read(page).matchAll(/(?:src|href)="((?:css|js)\/[^"]+\?v=[0-9a-f]{8})"/g)) {
       assert.ok(paths.has(match[1]), match[1]);

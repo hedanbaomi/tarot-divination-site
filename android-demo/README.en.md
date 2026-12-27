@@ -9,6 +9,7 @@ This is an unofficial demo. It is not affiliated with, sponsored by, or endorsed
 ## Features
 
 - Tarot, Mystagogus, and LXXXI on the main table
+- Choose **Astrology** in the app menu for offline charts, ephemerides and study notes. When no default city is saved, the live sky requests an online city estimate based on IP. **Full Backup & Restore** includes saved charts, the default city and journals unless you uncheck them. Keep the plain-text file private, as it may contain birth details and personal observations.
 - Select Lenormand under Advanced setup → Deck (Reading Setup → Deck in the classic UI) to open the separate table with 36 historical faces, seven layouts, bilingual meanings and pair examples. Draws, the card library and local history work offline. AI readings need a connection to the selected provider.
 - One-tap Simplified Chinese / English switching
 - The website's decks, spreads, orientation rules, and local reading history

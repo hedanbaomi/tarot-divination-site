@@ -7,6 +7,7 @@ var test = require("node:test");
 var vm = require("node:vm");
 
 var fullBackup = require("../js/full-backup.js");
+var astroStore = require("../js/astro-store.js");
 var historyRecords = require("../js/history-records.js");
 var historyStoreApi = require("../js/history-store.js");
 var cardNotesStoreApi = require("../js/card-notes-store.js");
@@ -379,6 +380,141 @@ function createTestEnvironment(options) {
   };
 }
 
+function makeChart() {
+  const source = { name: "甲", date: "2000-02-29", time: "05:10:03", zone: "Asia/Shanghai",
+    fold: 0, place: "上海", lat: 31.2, lon: 121.5, unknown: false };
+  return {
+    id: "chart-1", createdAt: 1000, updatedAt: 3000, type: "synastry", title: "合盘",
+    source, second: { ...source, name: "乙", zone: "-05:30", time: "11:00", unknown: true },
+    settings: { house: "P", zodiac: "lahiri", orb: 1.25, minor: true, trueNode: false, traditional: true },
+    notes: "private note", journal: [{ time: 2000, topic: "记录", text: "第一天\n第二天" }]
+  };
+}
+
+test("browser AstroStore and full backup work with localStorage and report blocked or ineffective writes", async () => {
+  const context = vm.createContext({ localStorage: createMemoryStorage() });
+  for (const file of ["js/astro-store.js", "js/full-backup.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), context);
+  }
+  context.AstroStore.save(makeChart());
+  const core = context.DivinationFullBackup;
+  const bundle = await core.collectBackup(undefined, { sections: ["astrology"] });
+  assert.deepEqual(JSON.parse(bundle.json).sections.astrology.records, [makeChart()]);
+  context.localStorage = { getItem: () => null, setItem: () => {} };
+  assert.equal((await core.restoreBackup(bundle.json)).status, "failed");
+  vm.runInContext('Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("blocked"); } })', context);
+  assert.throws(() => context.AstroStore.list(), /blocked/);
+  assert.equal(core.parseBackup(bundle.json).counts.astrology, 1);
+  assert.ok((await core.inspectLocalCounts()).unavailable.includes("astrology"));
+});
+
+test("astrology archives save, update, list by last edit and remove without mutating stored snapshots", () => {
+  const store = astroStore.createStore(createMemoryStorage());
+  const chart = makeChart();
+  const saved = store.save(chart);
+  saved.journal.length = 0;
+  assert.deepEqual(store.list(), [chart]);
+  const second = store.save({ ...chart, id: undefined, createdAt: undefined, updatedAt: undefined });
+  assert.ok(second.id && second.id !== chart.id);
+  assert.deepEqual(store.list(), [second, chart]);
+  const edited = store.save({ id: chart.id, title: "edited" });
+  assert.equal(edited.createdAt, chart.createdAt);
+  assert.deepEqual(edited.journal, chart.journal);
+  assert.deepEqual(store.list(), [edited, second]);
+  assert.equal(store.remove(second.id), true);
+  assert.equal(store.remove(second.id), false);
+  assert.deepEqual(store.list(), [edited]);
+});
+
+test("two open astrology journals keep both additions, but stale edits and deletes cannot replace newer charts", () => {
+  const store = astroStore.createStore(createMemoryStorage());
+  const initial = store.save(makeChart());
+  const other = store.list()[0];
+  const entry = text => ({time: Date.now(), topic: "Observation", text, observation:text + " note"});
+  const first = store.save({...initial, journal: [entry("A"), ...initial.journal]});
+  const second = store.save({...other, journal: [entry("B"), ...other.journal]});
+  assert.ok(second.updatedAt > first.updatedAt);
+  assert.deepEqual(second.journal.map(j => j.text), ["B", "A", initial.journal[0].text]);
+  assert.throws(() => store.save({...initial, title:"stale"}), {code:"chart-changed"});
+  assert.throws(() => store.remove(initial.id, initial.updatedAt), {code:"chart-changed"});
+  assert.deepEqual(store.list(), [second]);
+  store.remove(second.id, second.updatedAt);
+  assert.throws(() => store.save(initial,{existing:true}), {code:"chart-changed"});
+  assert.deepEqual(store.list(), []);
+});
+
+test("astrology full backup includes journals, allows exclusion and merges ID conflicts idempotently", async () => {
+  const from = createTestEnvironment();
+  const to = createTestEnvironment();
+  const chart = makeChart();
+  astroStore.createStore(from.storage).save(chart);
+  assert.equal((await fullBackup.inspectLocalCounts(from.adapters)).astrology, 1);
+  const bundle = await fullBackup.collectBackup(from.adapters);
+  const parsed = fullBackup.parseBackup(bundle.json);
+  assert.deepEqual(parsed.availableSections, fullBackup.SECTION_KEYS);
+  assert.deepEqual(parsed.sections.astrology.records, [chart]);
+  const excluded = await fullBackup.collectBackup(from.adapters, { sections: ["preferences"] });
+  assert.equal(excluded.json.includes(chart.notes), false);
+  assert.equal(excluded.json.includes("astrology"), false);
+  const local = astroStore.createStore(to.storage);
+  const existing = local.save({ ...chart, notes: "other version" });
+  await fullBackup.restoreBackup(parsed, ["preferences"], to.adapters);
+  assert.deepEqual(local.list(), [existing]);
+  const first = await fullBackup.restoreBackup(parsed, undefined, to.adapters);
+  assert.equal(first.status, "ok");
+  assert.deepEqual(first.restored.astrology, { imported: 1, skipped: 0, remapped: 1 });
+  const imported = local.list().find(r => r.id !== chart.id);
+  assert.deepEqual({ ...imported, id: chart.id }, chart);
+  const again = await fullBackup.restoreBackup(bundle.json, ["astrology"], to.adapters);
+  assert.deepEqual(again.restored.astrology, { imported: 0, skipped: 1, remapped: 0 });
+  assert.deepEqual(local.list(), [existing, imported]);
+});
+
+test("astrology validation rejects malformed fields and duplicate IDs before any writes", async () => {
+  const env = createTestEnvironment();
+  const chart = makeChart();
+  const bundle = await fullBackup.collectBackup(env.adapters);
+  const section = bundle.envelope.sections.astrology = { records: [] };
+  for (const change of [
+    { id: "" }, { extra: true }, { createdAt: 4000 }, { updatedAt: -1 }, { type: "unknown" },
+    { notes: 1 }, { journal: [{ time: "2000", topic: "", text: "" }] },
+    { settings: { ...chart.settings, orb: 0 } }, { settings: { ...chart.settings, house: "Z" } },
+    { settings: { ...chart.settings, minor: 1 } }, { settings: { ...chart.settings, zodiac: "other" } },
+    ...[{ date: "1900-02-29" }, { date: "2501-01-01" }, { time: "24:00" }, { lat: 91 }, { lon: -181 },
+      { fold: 2 }, { zone: "Not/AZone" }, { zone: "+14:60" }].map(fields => ({ second: { ...chart.second, ...fields } }))
+  ]) {
+    section.records = [{ ...chart, ...change }];
+    assert.throws(() => fullBackup.parseBackup(JSON.stringify(bundle.envelope)), /astrology/);
+  }
+  section.records = [chart, { ...chart, title: "duplicate" }];
+  await assert.rejects(fullBackup.restoreBackup(JSON.stringify(bundle.envelope), undefined, env.adapters), /astrology/);
+  assert.equal(env.storage._map.size, 0);
+});
+
+test("astrology storage failures are reported independently and preserve preexisting data", async () => {
+  const from = createTestEnvironment();
+  const to = createTestEnvironment();
+  astroStore.createStore(from.storage).save(makeChart());
+  const bundle = await fullBackup.collectBackup(from.adapters);
+  const local = astroStore.createStore(to.storage);
+  const existing = local.save({ ...makeChart(), id: "other", notes: "keep me" });
+  const write = to.storage.setItem;
+  to.storage.setItem = (key, value) => {
+    if (key === "quareia-astrology-v1") throw new Error("QuotaExceededError");
+    write(key, value);
+  };
+  const outcome = await fullBackup.restoreBackup(bundle.json, ["preferences", "astrology"], to.adapters);
+  assert.equal(outcome.status, "partial");
+  assert.deepEqual(outcome.succeededSections, ["preferences"]);
+  assert.equal(outcome.failedSections[0].section, "astrology");
+  assert.deepEqual(local.list(), [existing]);
+  write("quareia-astrology-v1", "{bad json");
+  assert.throws(() => local.save(makeChart()));
+  assert.ok((await fullBackup.inspectLocalCounts(to.adapters)).unavailable.includes("astrology"));
+  assert.ok((await fullBackup.collectBackup(to.adapters)).unavailable.includes("astrology"));
+  assert.equal(to.storage.getItem("quareia-astrology-v1"), "{bad json");
+});
+
 function makePresetRecord(id, createdAt, overrides) {
   return Object.assign({
     schemaVersion: historyRecords.SCHEMA_V2_VERSION,
@@ -488,7 +624,8 @@ test("exports exact UMD contract constants and matches Android byte-for-byte", f
     "cardNotes",
     "customSpreads",
     "aiChats",
-    "preferences"
+    "preferences",
+    "astrology"
   ]);
   assert.equal(typeof fullBackup.inspectLocalCounts, "function");
   assert.equal(typeof fullBackup.collectBackup, "function");
@@ -649,6 +786,7 @@ test("full round-trip across all 5 sections preserves v1/v2/v3 history with ques
     customSpreads: 2,
     aiChats: 2,
     preferences: 2,
+    astrology: 0,
     unavailable: []
   });
 
@@ -662,7 +800,8 @@ test("full round-trip across all 5 sections preserves v1/v2/v3 history with ques
     cardNotes: 3,
     customSpreads: 2,
     aiChats: 2,
-    preferences: 2
+    preferences: 2,
+    astrology: 0
   });
   assert.equal(collected.envelope.format, "quareia-full-backup");
   assert.equal(collected.envelope.version, 1);
@@ -987,13 +1126,14 @@ test("handles partial backups and unavailable stores gracefully without throwing
     customSpreads: 0,
     aiChats: 0,
     preferences: 2,
-    unavailable: ["history", "cardNotes", "customSpreads", "aiChats"]
+    astrology: 0,
+    unavailable: ["history", "cardNotes", "customSpreads", "aiChats", "astrology"]
   });
 
   // collectBackup only includes readable sections
   var collected = await fullBackup.collectBackup(partialAdapters, { exportedAt: "2026-11-28T08:00:00.000Z" });
   assert.deepEqual(Object.keys(collected.envelope.sections), ["preferences"]);
-  assert.deepEqual(collected.unavailable, ["history", "cardNotes", "customSpreads", "aiChats"]);
+  assert.deepEqual(collected.unavailable, ["history", "cardNotes", "customSpreads", "aiChats", "astrology"]);
   assert.deepEqual(collected.envelope.sections.preferences, { theme: "grove-light", locale: "zh-CN" });
 
   // parseBackup handles partial backup cleanly
@@ -1004,7 +1144,8 @@ test("handles partial backups and unavailable stores gracefully without throwing
     cardNotes: 0,
     customSpreads: 0,
     aiChats: 0,
-    preferences: 2
+    preferences: 2,
+    astrology: 0
   });
 
   // Restoring partial backup on classic page (only 4 themes) warns cleanly for unsupported theme while applying locale

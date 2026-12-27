@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  var SECTION_KEYS = ["history", "cardNotes", "customSpreads", "aiChats", "preferences"];
+  var SECTION_KEYS = ["history", "cardNotes", "customSpreads", "aiChats", "preferences", "astrology"];
   var THEME_I18N_KEYS = {
     celestial: "theme.celestial",
     parchment: "theme.parchment",
@@ -187,6 +187,8 @@
     var localCountsEl = el("fullBackupLocalCounts");
     var unavailableEl = el("fullBackupUnavailable");
     var exportBtn = el("fullBackupExportBtn");
+    var includeAstrology = el("fullBackupIncludeAstrology");
+    var astrologyChoiceMade = false;
     var chooseBtn = el("fullBackupChooseBtn");
     var importInput = el("fullBackupImportInput");
     var previewEl = el("fullBackupPreview");
@@ -335,7 +337,7 @@
       );
       if (!hasExplicitStatus && failedList.length === 0 && outcome && Array.isArray(outcome.warnings)) {
         outcome.warnings.forEach(function (warning) {
-          var match = String(warning).match(/^(history|cardNotes|customSpreads|aiChats|preferences)\s*:\s*(.*)$/);
+          var match = String(warning).match(/^(history|cardNotes|customSpreads|aiChats|preferences|astrology)\s*:\s*(.*)$/);
           if (match && selectedSections.indexOf(match[1]) !== -1 && !failedBySection[match[1]]) {
             var fallbackEntry = {
               section: match[1],
@@ -374,6 +376,7 @@
     function setBusy(nextBusy) {
       busy = Boolean(nextBusy);
       if (exportBtn) exportBtn.disabled = busy;
+      if (includeAstrology) includeAstrology.disabled = busy;
       if (refreshBtn) refreshBtn.disabled = busy;
       if (chooseBtn) chooseBtn.disabled = busy;
       if (cancelBtn) cancelBtn.disabled = busy;
@@ -513,6 +516,7 @@
       if (!preserveStatus && !statusState.key) setStatus("fullBackup.loadingCounts", null, "");
       try {
         lastLocalCounts = await core.inspectLocalCounts(getAdapters());
+        if (includeAstrology && !astrologyChoiceMade) includeAstrology.checked = lastLocalCounts.astrology > 0;
         renderLocalCounts();
         if (!preserveStatus && statusState.key === "fullBackup.loadingCounts") setStatus("", null, "");
         return lastLocalCounts;
@@ -620,6 +624,7 @@
     }
 
     function formatSectionSummaryLine(key, restoredEntry, appliedPreferences) {
+      if (key === "astrology") return t("fullBackup.summary.astrology", restoredEntry);
       if (key === "history") {
         var hImported = (restoredEntry && (restoredEntry.imported != null ? restoredEntry.imported : restoredEntry.importedCount)) || 0;
         var hRemapped = (restoredEntry && (restoredEntry.remapped != null ? restoredEntry.remapped : restoredEntry.remappedCount)) || 0;
@@ -709,7 +714,7 @@
       });
       warnings.forEach(function (warning) {
         var rawWarning = String(warning);
-        var match = rawWarning.match(/^(history|cardNotes|customSpreads|aiChats|preferences)\s*:\s*(.*)$/);
+        var match = rawWarning.match(/^(history|cardNotes|customSpreads|aiChats|preferences|astrology)\s*:\s*(.*)$/);
         if (match) {
           var secKey = match[1];
           var stripped = match[2].trim();
@@ -775,8 +780,16 @@
       setBusy(true);
       setStatus("fullBackup.exporting", null, "");
       try {
-        var bundle = await core.collectBackup(getAdapters());
-        lastLocalCounts = Object.assign({}, bundle.counts, { unavailable: bundle.unavailable || [] });
+        var sections = sectionOrder(core).filter(function (key) {
+          return key !== "astrology" || !includeAstrology || includeAstrology.checked;
+        });
+        var bundle = await core.collectBackup(getAdapters(), { sections: sections });
+        var counts = Object.assign({}, bundle.counts, { unavailable: (bundle.unavailable || []).slice() });
+        if (lastLocalCounts && sections.indexOf("astrology") === -1) {
+          counts.astrology = lastLocalCounts.astrology;
+          if ((lastLocalCounts.unavailable || []).indexOf("astrology") !== -1) counts.unavailable.push("astrology");
+        }
+        lastLocalCounts = counts;
         renderLocalCounts();
         var fileName = buildFileName(new Date());
         saveExportFile(bundle.json, fileName);
@@ -936,6 +949,8 @@
     }
 
     function openDialog(trigger) {
+      astrologyChoiceMade = false;
+      if (includeAstrology) includeAstrology.checked = true;
       opener = trigger || doc.activeElement;
       var openedFromMenu = Boolean(
         (global.DivinationMenu && typeof global.DivinationMenu.isOpen === "function" && global.DivinationMenu.isOpen()) ||
@@ -969,6 +984,10 @@
         titleEl.focus({ preventScroll: true });
       }
       refreshCounts();
+    }
+
+    if (includeAstrology) {
+      includeAstrology.addEventListener("change", function () { astrologyChoiceMade = true; });
     }
 
     function closeDialog() {
@@ -1063,6 +1082,11 @@
   function boot() {
     if (controller || !global.document) return;
     controller = init();
+    if (controller && global.location && global.location.hash === "#full-backup") {
+      controller.open(global.document.getElementById("fullBackupOpenBtn"));
+      try { global.history.replaceState(global.history.state, "", global.location.pathname + global.location.search); }
+      catch (_error) { /* Direct file links may not support replaceState. */ }
+    }
   }
 
   if (global.document) {

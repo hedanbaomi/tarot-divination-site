@@ -27,6 +27,15 @@ On the web and Android, select **Lenormand** under **Advanced setup → Deck** o
 - Revealing the full spread saves the question and ordered cards in local Lenormand history. The main table's card statistics, notes and reading backups stay separate. Clearing site or app data erases local readings.
 - Open an AI reading from the table or history. The chat keeps a copy even if the original is deleted. Sending a message shares the question and reading context with your chosen model provider. Optional completion statistics add only the deck and card count to the standard anonymous event.
 
+## Astrology
+
+Select **Astrology** at the top of the main site or in the Android menu to open the [Astrolabe](astrology.html). It has night and paper themes and shares language and full backup with the main site.
+
+- The opening sky chart uses a saved reference city first. Otherwise, the site requests an IP-based city estimate when online. Click the location to switch temporarily, save a default or clear it.
+- Change the chart type or house system on the main screen or via **Go to**. Select a reading method to see chart-specific interpretations and references in each detail view. Classical readings use both volumes of *Astrology*. Select **Time unknown** if birth time is unavailable.
+- Study includes both editions of Quareia Apprentice M1 L8 and five reference shelves. Medical astrology has separate horary, decumbiture and natal worksheets. These symbolic exercises cannot diagnose illness or guide treatment or the timing of care.
+- Save charts, observations and pentagram studies on the device. The main site's **Full Backup & Restore** includes saved charts and the saved reference city by default. You can uncheck this section. Keep the plain-text file private. See the [technical guide in Chinese](docs/astrology.md).
+
 ## Web PWA and the iOS Home Screen
 
 Open the site in Safari on iPhone or iPad and choose **Share → Add to Home Screen**. If **Open as Web App** appears, turn it on and tap **Add**. Stay online the first time you open it from the Home Screen so the browser can save the offline files.

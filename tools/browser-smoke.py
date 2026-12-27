@@ -181,6 +181,12 @@ def bounds(browser, base, android=False):
                 expect(page.locator("#readingQuestion")).to_have_value(question)
                 for _ in range(3):
                     page.locator("#deckSpread .deck-card").first.press("Enter")
+                if android:
+                    page.locator("#menuToggle").click()
+                page.locator("#astroOpenLink").click()
+                page.locator("#confirmCancelBtn").click()
+                expect(page.locator("#readingQuestion")).to_have_value(question)
+                expect(page.locator("#spreadGrid .spread-card")).to_have_count(3)
                 choose_lenormand(page, name == "classic.html")
                 page.locator("#confirmCancelBtn").click()
                 expect(page.locator("#deckSelect")).to_have_value("tarot")
@@ -351,6 +357,120 @@ def lenormand(browser, base, android=False):
         print(f"{'Android assets' if android else 'Web'}: Lenormand, 36 scans, theme, history, telemetry and AI", flush=True)
 
 
+def astrology(browser, base, android=False):
+    """Use the live chart editor, book selection and shared backup from a disposable profile."""
+    spec = importlib.util.spec_from_file_location("backup_suite", ROOT / "tools/test-full-backup-browser.py")
+    suite = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(suite)
+    with checked_context(browser, viewport={"width": 390, "height": 844}, locale="zh-CN",
+                         reduced_motion="reduce", accept_downloads=True, service_workers="block") as context:
+        context.route("**/*", route_external)
+        if android:
+            context.add_init_script("""window.androidHistoryExport = { save(data, name) {
+                window.savedBackup = data;
+                setTimeout(() => window.__quareiaHistoryExportResult({ok:true, fileName:name}), 0);
+                return true;
+            }};""")
+        page = page_for(context)
+        loc = page.locator
+
+        def act(action, value=None):
+            loc(f'[data-act="{action}"]' + (f'[data-value="{value}"]' if value is not None else "")).first.click()
+
+        def export():
+            if not android:
+                return suite.export_full_backup(page, False)[1]
+            page.evaluate("delete window.savedBackup")
+            loc("#fullBackupExportBtn").click()
+            page.wait_for_function("typeof window.savedBackup === 'string'")
+            return page.evaluate("window.savedBackup")
+
+        page.goto(base + ("classic.html" if android else "index.html?view=modern"))
+        dismiss(page)
+        suite.seed_all_modules(page, android)
+        if android:
+            loc("#menuToggle").click()
+        loc("#astroOpenLink").click()
+        expect(loc("#wheel svg.astro-wheel")).to_be_visible()
+        expect(loc("#footer > small:last-child")).to_contain_text("Disclaimer")
+        act("lang")
+        expect(loc("#astro-disclaimer")).to_contain_text("免责声明")
+        act("expand")
+        loc("#zoom-range").fill("2.5")
+        expect(loc("#zoom-percent")).to_have_text("250%")
+        assert loc("#zoom-box").evaluate("e=>e.scrollWidth>2*e.clientWidth && e.scrollLeft>0")
+        page.keyboard.press("Escape")
+        receiver = "androidTelemetry" if android else "DivinationWebTelemetry"
+        page.evaluate("""receiver => {
+            window.calls = [];
+            window[receiver] = {isEnabled: () => true, logAstrologyChart: (...args) => calls.push(args)};
+        }""", receiver)
+        act("new")
+        loc("#analysis-method").select_option("modern")
+        loc('[data-side=source] [name=date]').fill("2000-01-01")
+        loc('[data-side=source] [name=time]').fill("20:00")
+        loc('[data-side=source] [name=place]').fill("上海")
+        loc(".place-list button").first.click()
+        loc("#chart-submit").click()
+        expect(loc("#quick-type")).to_have_value("natal")
+        expect(loc(".chart-observation")).to_have_attribute("data-lens", "modern")
+        act("rail", "reading")
+        expect(loc('.chart-insight [data-source="modern-02"]')).to_have_count(1)
+        act("page", "study")
+        act("study-tab", "pentagram")
+        loc("#study-date").fill("2026-01-07")
+        loc("#study-date").blur()
+        act("study-write", "pentagram")
+        loc('#save-form [name=notes]').fill("diagram fixture")
+        loc('#save-form button[type=submit]').last.click()
+        original = page.evaluate("AstroStore.list()[0]")
+        assert original["journal"][0]["diagram"]["planets"]
+        act("page", "chart")
+        act("rail", "reading")
+        loc("#guide-method").select_option("medical")
+        loc("#chart-type").select_option("event")
+        loc('[data-side=source] [name=date]').fill("2026-02-26")
+        loc('[data-side=source] [name=time]').fill("10:20")
+        loc("#chart-submit").click()
+        expect(loc("#stage h2").first).to_contain_text("医学占星")
+        act("medical-observe")
+        loc("textarea[name=observation]").fill("private fixture")
+        loc('#save-form button[type=submit]').last.click()
+        assert page.evaluate("calls") == [["natal"], ["event"]]
+        records = page.evaluate("AstroStore.list()")
+        assert len(records) == 2 and original in records
+        assert records[0]["journal"][0]["observation"] == "private fixture"
+        fits(page)
+        act("export")
+        loc("#sheet a[data-backup]").click()
+        expect(loc("#fullBackupDialog")).to_be_visible()
+        expect(loc("#fullBackupIncludeAstrology")).to_be_checked()
+        expect(loc('[data-backup-count-section="astrology"]')).to_contain_text("2")
+        loc("#fullBackupIncludeAstrology").uncheck()
+        smaller = export()
+        assert "astrology" not in json.loads(smaller)["sections"] and "private fixture" not in smaller
+        loc("#fullBackupIncludeAstrology").check()
+        payload = export()
+        sections = json.loads(payload)["sections"]
+        assert len(sections) == 6 and suite.SECRET_TRAP not in payload
+        assert sections["astrology"]["records"] == records
+        page.evaluate("localStorage.removeItem('quareia-astrology-v1')")
+        loc("#fullBackupImportInput").set_input_files({
+            "name": "backup.json", "mimeType": "application/json", "buffer": payload.encode()})
+        expect(loc("#fullBackupPreview")).to_be_visible()
+        expect(loc("#fullBackupPreviewList input")).to_have_count(6)
+        expect(loc('[data-backup-section="astrology"]')).to_be_checked()
+        loc("#fullBackupConfirmBtn").click()
+        expect(loc("#fullBackupStatus")).to_have_class(re.compile(r"\bis-success\b"))
+        assert page.evaluate("AstroStore.list()") == records
+        page.goto(base + "astrology.html")
+        act("page", "archive")
+        act("journal", "1")
+        act("replay-diagram", "1:0")
+        expect(loc("#study-date")).to_have_value("2026-01-07")
+        print(f"{'Android assets' if android else 'Web'}: medical and Quareia journals, opt-out, shared backup and restore", flush=True)
+
+
 def celestial(browser, base):
     with checked_context(browser, viewport={"width": 360, "height": 860}, service_workers="block") as context:
         context.route("**/*", route_external)
@@ -440,7 +560,8 @@ def offline(browser, base, server, proxy):
             expect(page.locator("#resultsSection")).to_be_visible()
             records = page.evaluate("async () => DivinationHistoryStore.createStore().listRecords('all')")
             assert len(records) == 1 and len(records[0]["cards"]) == 3, records
-            for name, selector in (("lenormand.html", "#fan .pick"), ("ai.html", "#aiPromptInput"), ("classic.html", "#deckSpread .deck-card")):
+            for name, selector in (("lenormand.html", "#fan .pick"), ("astrology.html", "#wheel .astro-wheel"),
+                                   ("ai.html", "#aiPromptInput"), ("classic.html", "#deckSpread .deck-card")):
                 assert page.goto(base + name).from_service_worker
                 expect(page.locator(selector).first).to_be_visible()
         finally:
@@ -471,6 +592,8 @@ def main():
                 lenormand_flips(browser, f"http://127.0.0.1:{android.server_port}/")
                 lenormand(browser, base)
                 lenormand(browser, f"http://127.0.0.1:{android.server_port}/", True)
+                astrology(browser, base)
+                astrology(browser, f"http://127.0.0.1:{android.server_port}/", True)
                 celestial(browser, base)
                 backup(browser, base)
                 offline(browser, base, web, proxy)

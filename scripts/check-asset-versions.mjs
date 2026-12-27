@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const pages = ['index.html', 'classic.html', 'ai.html', 'lenormand.html'];
+const pages = ['index.html', 'classic.html', 'ai.html', 'lenormand.html', 'astrology.html'];
 const args = process.argv.slice(2);
 let root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 let fix = false;

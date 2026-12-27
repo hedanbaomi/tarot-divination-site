@@ -281,6 +281,13 @@
   min-width: 0;
 }
 
+.full-backup-astro-option {
+  margin-block: 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.full-backup-astro-option,
 .full-backup-check-item {
   display: flex;
   align-items: flex-start;
@@ -294,6 +301,7 @@
   cursor: pointer;
 }
 
+.full-backup-astro-option:has(input:checked),
 .full-backup-check-item:has(input:checked) {
   border-color: var(--accent-border);
   background: var(--accent-soft);
@@ -303,6 +311,7 @@
   opacity: 0.72;
 }
 
+.full-backup-astro-option input[type="checkbox"],
 .full-backup-check-item input[type="checkbox"] {
   flex: none;
   width: 18px;

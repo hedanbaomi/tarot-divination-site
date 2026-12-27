@@ -1,0 +1,126 @@
+.astro-map {
+  --am-sea: #0b222a;
+  --am-ground: #244849;
+  --am-coast: #7e9d8c;
+  --am-graticule: #b7d8cf;
+  --am-type: #c2d8c9;
+  --am-pin: #fff4cf;
+  color: var(--ink);
+  min-width: 0;
+  container-type: inline-size;
+  font-size: 14px;
+}
+html[data-skin=paper] .astro-map {
+  --am-sea: #f3ebd8;
+  --am-ground: #cad6c4;
+  --am-coast: #708776;
+  --am-graticule: #506f69;
+  --am-type: #415d58;
+  --am-pin: #342917;
+}
+.astro-map [style*="--am-dark"] { --am-color: var(--am-dark) }
+html[data-skin=paper] .astro-map [style*="--am-light"] { --am-color: var(--am-light) }
+.astro-map :is(.am-bodies, .am-lines, .am-tools) {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.astro-map button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 34px;
+  min-height: 34px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+.astro-map button[aria-pressed=true] {
+  color: var(--am-color, var(--gold));
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.astro-map button:disabled { opacity: .45; cursor: default }
+.astro-map button[aria-disabled=true] { cursor: default }
+.astro-map button:hover:not(:disabled) { border-color: currentColor; color: var(--am-color, var(--ink)) }
+.astro-map :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px }
+.astro-map .am-glyph { font: 18px/1 var(--symbols, serif); color: var(--am-color) }
+.astro-map .am-lines { margin: 12px 0; gap: 5px }
+.astro-map .am-lines button { border-color: transparent; padding-inline: 7px }
+.astro-map .am-lines button[aria-pressed=false] svg { opacity: .35 }
+.astro-map .am-frame {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--am-sea);
+  box-shadow: inset 0 0 52px #0002;
+}
+.astro-map .am-world {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2;
+  display: block;
+  border-radius: inherit;
+  cursor: crosshair;
+  user-select: none;
+}
+.astro-map .am-world :is(path, circle) { vector-effect: non-scaling-stroke }
+.astro-map .am-land { fill: var(--am-ground); stroke: var(--am-coast); stroke-width: .72 }
+.astro-map :is(.am-grid, .am-equator) { stroke: var(--am-graticule); stroke-width: .65; opacity: .22 }
+.astro-map .am-equator { opacity: .45; stroke-dasharray: 3 3 }
+.astro-map .am-labels { fill: var(--am-type); font-family: var(--font-serif, serif); pointer-events: none }
+.astro-map .am-tracks path { fill: none; stroke: var(--am-color); stroke-width: 1.6; opacity: .92 }
+.astro-map .am-tracks path:hover { stroke-width: 3; opacity: 1 }
+.astro-map .am-origin { fill: var(--am-pin); stroke: var(--am-sea); stroke-width: 1 }
+.astro-map .am-marker {
+  stroke: var(--am-pin);
+  fill: none;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 .6px var(--am-sea));
+  pointer-events: none;
+}
+.astro-map .am-tools { margin-top: 12px }
+.astro-map output {
+  margin-right: auto;
+  color: var(--gold);
+  font: 19px/1.5 var(--font-serif, serif);
+  font-variant-numeric: tabular-nums;
+}
+.astro-map .am-scale { color: var(--muted); font-variant-numeric: tabular-nums }
+.astro-map button[data-action=use] { color: var(--gold); border-color: currentColor; margin-left: 6px }
+.astro-map button[hidden] { display: none }
+.astro-map p { color: var(--muted); font-size: 12px; margin: 9px 0; line-height: 1.65 }
+.astro-map .am-scroll { overflow-x: auto; margin-top: 18px }
+.astro-map table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap }
+.astro-map caption { text-align: left; font: 17px/1.6 var(--font-serif, serif); margin-bottom: 6px }
+.astro-map :is(th, td) { border-bottom: 1px solid var(--line); padding: 4px; text-align: center }
+.astro-map th { font-weight: 400 }
+.astro-map thead th { font-size: 12px; color: var(--muted); letter-spacing: .07em }
+.astro-map tr th:first-child { text-align: left }
+.astro-map th .am-glyph { margin-right: 6px; vertical-align: middle }
+.astro-map td button { color: var(--ink); border-color: transparent; font-variant-numeric: tabular-nums }
+@container (max-width: 590px) {
+  .astro-map output { width: 100% }
+  .astro-map button { padding: 5px 7px }
+  .astro-map .am-lines { display: grid; grid-template-columns: repeat(2, 1fr) }
+  .astro-map .am-lines button { justify-content: start; font-size: 12px }
+  .astro-map button[data-action=use] { margin-left: auto }
+  .astro-map .am-tracks path { stroke-width: 1.15 }
+  .astro-map .am-labels { display: none }
+  .astro-map td button { padding: 4px; font-size: 12px }
+  .astro-map :is(th, td) { padding: 2px }
+}
+@container (max-width: 385px) {
+  .astro-map td button { padding-inline: 1px }
+  .astro-map :is(th, td) { padding-inline: 1px; font-size: 12px }
+  .astro-map th .am-glyph { margin-right: 3px; font-size: 15px }
+}

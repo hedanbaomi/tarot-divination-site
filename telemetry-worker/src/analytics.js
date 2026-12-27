@@ -4,6 +4,7 @@
 // fixed templates below; the window is the only caller-controlled input.
 
 import { json, securityHeaders } from "./http.js";
+import { CHART_TYPES } from "./chart-types.js";
 import { nowSec } from "./clock.js";
 
 export const ANALYTICS_DATASET = "quareia_telemetry";
@@ -21,7 +22,8 @@ const EVENT_TYPES = Object.freeze([
   "daily_active",
   "app_active",
   "web_visit",
-  "reading_completed"
+  "reading_completed",
+  "astrology_chart_completed"
 ]);
 
 const WINDOW_SPECS = Object.freeze({
@@ -49,6 +51,13 @@ const DIMENSION_SPECS = Object.freeze({
     aggregate: "COUNT(DISTINCT index1)",
     basis: "sampled_distinct_active_install_estimate",
     semantics: "estimated distinct active installs; historical empty blob9 falls back to android"
+  }),
+  chart_type: Object.freeze({
+    alias: "chart_type",
+    field: "blob11",
+    filter: "blob1 = 'astrology_chart_completed'",
+    basis: "astrology_chart_completed",
+    semantics: "weighted astrology_chart_completed events"
   }),
   deck_type: Object.freeze({
     alias: "deck_type",
@@ -93,6 +102,7 @@ const QUERY_NAMES = Object.freeze([
   "reading_metrics",
   "platform",
   "deck_type",
+  "chart_type",
   "app_version",
   "locale",
   "country",
@@ -107,7 +117,7 @@ function timeFilter(interval) {
 function queryTemplates(interval, platform = "all") {
   const platformFilter = PLATFORM_FILTERS[platform];
   const filter = timeFilter(interval) + (platformFilter ? ` AND ${platformFilter}` : "");
-  const eventFilter = "blob1 IN ('install_seen', 'daily_active', 'app_active', 'reading_completed', 'web_visit')";
+  const eventFilter = "blob1 IN ('" + EVENT_TYPES.join("', '") + "')";
 
   return {
     event_totals: `
@@ -132,6 +142,7 @@ WHERE ${filter} AND blob1 = 'reading_completed'
 LIMIT 1
 `,
     platform: dimensionQuery(DIMENSION_SPECS.platform, filter),
+    chart_type: dimensionQuery(DIMENSION_SPECS.chart_type, filter),
     deck_type: dimensionQuery(DIMENSION_SPECS.deck_type, filter),
     app_version: dimensionQuery(DIMENSION_SPECS.app_version, filter),
     locale: dimensionQuery(DIMENSION_SPECS.locale, filter),
@@ -237,8 +248,7 @@ export async function handleAnalytics(request, env) {
 }
 
 function maxRowsFor(name) {
-  if (name === "platform" || name === "deck_type" || name === "app_version" || name === "locale" ||
-      name === "country" || name === "subdivision") {
+  if (Object.hasOwn(DIMENSION_SPECS, name)) {
     return ANALYTICS_MAX_DISTRIBUTION_ROWS + 1;
   }
   if (name === "daily_trend") return ANALYTICS_MAX_DAILY_TREND_ROWS + 1;
@@ -575,6 +585,7 @@ function parseDimension(byName, name, failures) {
       return null;
     }
     if (row.value.length === 0) continue;
+    if (name === "chart_type" && !Object.hasOwn(CHART_TYPES, row.value)) continue;
     // A fixed dimension query should never return the install identifier. If
     // an upstream/schema mistake sends a hash-shaped value, drop it rather
     // than turning an Analytics API response into an identifier oracle.
@@ -682,6 +693,9 @@ function buildAnalyticsResponse(window, parsed) {
       basis: "sampled_distinct_active_install_estimate",
       sampling_note: "DISTINCT active counts are estimates and are affected by Analytics Engine sampling"
     },
+    astrology_chart_completed: eventTotals
+      ? eventTotals.find((row) => row.event === "astrology_chart_completed").count
+      : null,
     reading_completed: readingCompleted,
     reading_completed_average_card_count: parsed.readingMetrics
       ? parsed.readingMetrics.averageCardCount
@@ -708,6 +722,7 @@ function unavailableResponse(window, platform, failedSections, reason) {
     distributions: {
       platform: null,
       deck_type: null,
+      chart_type: null,
       app_version: null,
       locale: null,
       country: null,

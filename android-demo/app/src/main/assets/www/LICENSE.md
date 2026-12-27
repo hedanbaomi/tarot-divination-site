@@ -39,6 +39,14 @@ release inputs. Their private providers, vault/key material, and `assets/qv/`
 are not licensed by this notice and must never be committed to the public
 repository.
 
+The Astrolabe includes [Astronomy Engine 2.1.19](js/vendor/astronomy-engine.js)
+(MIT, © 2019–2023 Don Cross), adapted Noto Sans Symbols outlines
+(© 2022 The Noto Project Authors, [SIL OFL 1.1](assets/astro/OFL.txt)), and
+selected, localized and rounded [GeoNames](https://www.geonames.org/) data
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Other data sources include Natural Earth, NASA/JPL Horizons and the Yale
+Bright Star Catalogue. See [the project notices](../../../../../../THIRD_PARTY_NOTICES.md).
+
 See [`../../../../../../LICENSE.md`](../../../../../../LICENSE.md),
 [`../../../../../../ATTRIBUTIONS.md`](../../../../../../ATTRIBUTIONS.md), and
 the `assets/cards/**/SOURCE.md` notices for the complete rights map.

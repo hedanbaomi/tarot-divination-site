@@ -39,6 +39,32 @@ class TelemetryControllerTest {
     }
 
     @Test
+    fun chartCompletionsOnlyReportAllowedTypesAndRespectOptOut() {
+        val payloads = mutableListOf<org.json.JSONObject>()
+        TelemetryController.setSenderForTesting { payloads.add(it); true }
+        val bridge = TelemetryBridge()
+        bridge.logAstrologyChart(null)
+        bridge.logAstrologyChart("unrecognized")
+        assertFalse(preferences().contains("install_uuid"))
+        val types = listOf(
+            "natal", "transit", "synastry", "composite", "davison", "solar", "lunar",
+            "progression", "arc", "horary", "election", "relocation", "event", "draconic"
+        )
+        types.forEach(bridge::logAstrologyChart)
+        assertTrue(TelemetryController.awaitIdleForTesting())
+        assertThat(payloads.map { it.getString("chart_type") }, `is`(types))
+        assertTrue(payloads.all {
+            it.getString("event") == "astrology_chart_completed" && it.keys().asSequence().toSet() ==
+                setOf("event", "schema_version", "install_hash", "app_version", "locale", "android_major", "chart_type")
+        })
+        bridge.setEnabled(false)
+        bridge.logAstrologyChart("natal")
+        assertTrue(TelemetryController.awaitIdleForTesting())
+        assertThat(payloads.size, `is`(types.size))
+        assertFalse(preferences().contains("install_uuid"))
+    }
+
+    @Test
     fun lenormandReadingsRespectSpreadSizesAndOptOut() {
         val payloads = mutableListOf<org.json.JSONObject>()
         TelemetryController.setSenderForTesting { payloads.add(it); true }

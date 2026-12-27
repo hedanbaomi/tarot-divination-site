@@ -3,6 +3,8 @@
 // sent exclusively through the Authorization: Bearer header. Announcement
 // content is rendered with textContent/DOM APIs only, and the
 // token never appears in console output, error strings, or the page source.
+import { CHART_TYPES } from "./chart-types.js";
+
 export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -992,6 +994,7 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     [
       ["首次使用上报", "event_totals", data.install_seen, "暂不可用"],
       ["网页访问次数", "event_totals", data.web_visit, "暂不可用"],
+      ["完成排盘", "event_totals", data.astrology_chart_completed, "暂不可用"],
       ["完成解牌", "event_totals", data.reading_completed, "暂不可用"],
       ["活跃估算", "active_estimate", data.active_estimate, "暂不可用"],
       ["完成解牌平均抽牌数", "reading_metrics", data.reading_completed_average_card_count, "平均牌数暂不可用"]
@@ -1106,12 +1109,15 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     return table;
   }
 
+  var chartTypes = ${JSON.stringify(CHART_TYPES)};
+
   function renderHistoryDistributions(distributions) {
     var container = $("historyDistributionTables");
     container.textContent = "";
     [
       ["platform", "活跃平台（估算）"],
       ["deck_type", "牌组"],
+      ["chart_type", "星盘类型"],
       ["event", "事件"],
       ["app_version", "应用版本（首次上报快照）"],
       ["locale", "语言（首次上报快照）"],
@@ -1136,6 +1142,11 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
         empty.textContent = "该窗口暂无数据。";
         block.appendChild(empty);
       } else {
+        if (pair[0] === "chart_type") {
+          rows = rows.map(function (row) {
+            return { value: chartTypes[row.value] || row.value, count: row.count };
+          });
+        }
         var isDeck = pair[0] === "deck_type";
         var table = makeDistributionTable(pair[1], rows, isDeck);
         if (isDeck) block.appendChild(makeDeckFilter(rows, table));

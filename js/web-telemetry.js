@@ -9,6 +9,10 @@
   var ENDPOINT = "https://telemetry.luotianyi.fun/v1/events";
   var PREFIX = "quareia-web-telemetry-";
   var VERSION = "web-1";
+  var CHART_TYPES = [
+    "natal", "transit", "synastry", "composite", "davison", "solar", "lunar",
+    "progression", "arc", "horary", "election", "relocation", "event", "draconic"
+  ];
   var pending = {};
   var controllers = [];
   var generation = 0;
@@ -61,6 +65,8 @@
       if (event === "reading_completed" && extra) {
         payload.deck_type = extra.deck_type;
         payload.card_count = extra.card_count;
+      } else if (event === "astrology_chart_completed" && extra) {
+        payload.chart_type = extra.chart_type;
       } else if (event === "ai_usage" && extra) {
         payload.request_id = extra.request_id;
         payload.model_id = extra.model_id;
@@ -140,6 +146,11 @@
           ["conversation", "compression"].indexOf(usageKind) < 0 ||
           !Number.isSafeInteger(totalTokens) || totalTokens < -1 || totalTokens > 1000000000) return Promise.resolve(false);
       return send("ai_usage", { request_id: requestId, model_id: modelId, usage_kind: usageKind, total_tokens: totalTokens === -1 ? null : totalTokens });
+    },
+    logAstrologyChart: function (type) {
+      if (CHART_TYPES.indexOf(type) === -1) return Promise.resolve(false);
+      start();
+      return send("astrology_chart_completed", { chart_type: type });
     },
     logReadingCompleted: function (deck, count) {
       if (["tarot", "mystagogus", "lxxxi", "lenormand"].indexOf(deck) === -1 ||

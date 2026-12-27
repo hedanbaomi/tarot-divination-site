@@ -2,7 +2,7 @@
 
 Anonymous, opt-out usage-statistics ingest for the **Quareia Divination Android/iOS
 apps, website, WeChat Mini Program, and WeChat Mini Game**. It stores aggregate signals only: active-device events, website visits, deck usage, and
-completed-reading counts. It never stores raw IP addresses, request bodies,
+completed-reading and chart counts. It never stores raw IP addresses, request bodies,
 card faces, card names, orientations, spread layouts, questions, notes, or
 local history.
 
@@ -31,11 +31,27 @@ by that grant. See [`LICENSE.md`](LICENSE.md) and the repository-level
 | `POST` | `/admin/verify` | `204`-class token check (`200 {"ok":true}`); `401` on a bad token. |
 | `*` | `/admin/api/*` | Token-authenticated announcements CRUD, publish/withdraw, D1 statistics, the read-only Analytics Engine history endpoint, and the D1 AI interpretation usage endpoint. All responses are `Cache-Control: no-store` and default to deny. |
 | `GET` | `/health` | Returns `200 {"ok":true}`. |
+| `GET` | `/v1/sky-location` | Returns an approximate connection location for the sky view, or an empty `204` when unavailable. |
 | cron | `0 3 * * *` | Deletes `install_state` rows inactive for more than 90 days and `ai_usage` rows older than 90 days. The two cleanups are independent: a failure in one never suppresses the other. |
 
 The POST body is one event object, never an array. Rejecting arrays prevents a
 partially written batch if a later event is invalid or the Analytics Engine
 binding fails during a batch.
+
+## Sky location
+
+Send a simple GET without credentials or query parameters. The response contains
+only `{"city":"Paris","zone":"Europe/Paris","lat":48.9,"lon":2.4}` (example).
+The Worker reads Cloudflare's `request.cf` city, timezone, latitude and longitude,
+rounds coordinates to 0.1°, and returns an empty `204` for missing or invalid data.
+VPNs and mobile networks may place the connection far from the actual observer.
+This route never reads IP headers, logs the location, tracks installs, or accesses
+D1 or Analytics Engine.
+
+All responses use `Cache-Control: private, no-store` and `Vary: Origin`.
+Only `https://hedanbaomi.github.io` and `https://appassets.androidplatform.net`
+receive CORS access. Other origins including `null` receive `403`. Requests without
+an Origin receive no CORS headers. Other methods receive `405` and queries receive `400`.
 
 ## Event schema (closed allow-list)
 
@@ -44,7 +60,7 @@ Every event must carry these fields:
 | Field | Type | Notes |
 |---|---|---|
 | `schema_version` | int | Must be exactly `1`. |
-| `event` | string | `install_seen`, `daily_active`, `reading_completed`, `app_active`, web-only `web_visit`, or the AI interpretation event `ai_usage`. |
+| `event` | string | `install_seen`, `daily_active`, `reading_completed`, `app_active`, `astrology_chart_completed`, web-only `web_visit`, or the AI interpretation event `ai_usage`. |
 | `install_hash` | string | 64-character lowercase hexadecimal pseudonymous per-install identifier; never an account ID or device fingerprint. |
 | `app_version` | string | Android/iOS app version name, web collector release (`web-1`), or the WeChat runtime release version (`0.0.0` when unavailable). |
 | `locale` | string | BCP-47 language tag, such as `zh-CN`. |
@@ -59,6 +75,15 @@ Every event must carry these fields:
 |---|---|---|
 | `deck_type` | string | `tarot`, `mystagogus`, `lxxxi`, or `lenormand`. |
 | `card_count` | int | Number of cards in the finished spread. Lenormand accepts only 1, 2, 3, 5, 9, or 36. Other decks accept `1..81`. |
+
+`astrology_chart_completed` is available on web and Android. It adds just
+`chart_type`, one of `natal`, `transit`, `synastry`, `composite`, `davison`,
+`solar`, `lunar`, `progression`, `arc`, `horary`, `election`, `relocation`,
+`event`, or `draconic`. No names, birth or chart dates, times, places,
+coordinates, positions, notes, or other chart data are accepted. Connection
+geography slots also stay empty for this event. Deploy the Worker before
+enabling the client hook. Existing Analytics Engine positions are preserved
+and no D1 migration is needed.
 
 `app_active` additionally carries:
 
@@ -211,8 +236,12 @@ device, use an account ID, or link the browser to a mobile installation.
   Free Board counts once on Reveal All until a new/cleared board. Restoring or
   viewing history does not emit an event. Old Android releases retain their old hooks.
 
+- `astrology_chart_completed`: count a successful, user-requested chart once.
+  Internal calculations, redraws and history views are excluded. The same
+  opt-out controls apply. Delivery is best effort with no retry.
+
 The admin shows combined active clients (mobile installs + web browsers), a
-platform breakdown, a web platform filter, website visits and completed readings.
+platform breakdown, a web platform filter, website visits, completed readings and chart counts by type.
 Counts are estimates; different devices/browsers are not deduplicated into people.
 Local markers are best effort across simultaneous tabs. Web counts start only
 after this collector is deployed; past Cloudflare Web Analytics visits cannot be
@@ -266,8 +295,10 @@ rolling timestamp windows. Each event total and distribution count uses
 `active_estimate` and must not be read as an exact audience count. Reading
 metrics also expose a sample-weighted card-count average.
 
-The response includes weighted `install_seen`, `reading_completed`, active and
-event totals; distributions for `deck_type`, `event`, `app_version`, `locale`,
+The response includes weighted `install_seen`, `reading_completed`,
+`astrology_chart_completed`, active and event totals. Chart events contribute
+to the all-events trend and stay separate from deck counts and average spread sizes.
+Distributions cover `chart_type`, `deck_type`, `event`, `app_version`, `locale`,
 `country`, and `subdivision`; and a per-day trend. `app_version`, `locale`,
 `country`, and `subdivision` use `install_seen` and are explicitly named
 `first_report_snapshot` — they do not describe current state or location.
@@ -361,6 +392,7 @@ The worker writes one data point for each accepted event. Arrays are positional:
 |  | `blob8` | `locale` |
 |  | `blob9` | `platform`; historical empty slots are interpreted as `android` by admin analytics |
 |  | `blob10` | WeChat `env_version`, or `""` for Android/iOS/web |
+|  | `blob11` | `chart_type` for `astrology_chart_completed`, omitted otherwise |
 | `doubles` | `double1` | `card_count`, or `0` for non-reading events |
 |  | `double2` | `android_major`, or `0` for an iOS/web/WeChat client |
 |  | `double3` | `ios_major`, or `0` for a non-iOS client (preserved production mapping) |

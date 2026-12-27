@@ -134,6 +134,7 @@ test("analytics returns weighted summary, fixed distributions, and a UTC daily t
   assert.equal(result.window, "24h");
   assert.equal(result.install_seen, 5);
   assert.equal(result.reading_completed, 2);
+  assert.equal(result.astrology_chart_completed, 0);
   assert.equal(result.active_estimate, 3);
   assert.equal(result.active_estimate_meta.estimated, true);
   assert.deepEqual(result.active_estimate_meta.event_types, ["daily_active", "app_active"]);
@@ -186,7 +187,7 @@ test("analytics accepts only 24h, 7d, and 30d and interpolates only fixed window
     module: "analytics",
     allowed_windows: ["24h", "7d", "30d"]
   });
-  assert.equal(calls.length, 10);
+  assert.equal(calls.length, 11);
 });
 
 test("analytics authenticates before doing any upstream work", async () => {
@@ -416,6 +417,11 @@ test("web visits and completed readings appear in combined and web history summa
     const calls = installDefaultAnalyticsFetch({ onCall: ({ init }) => {
       const sql = String(init.body);
       if (platform === "web") assert.match(sql, /blob9 = 'web'/);
+      if (sql.includes("blob11 AS value")) {
+        assert.match(sql, /blob1 = 'astrology_chart_completed'/);
+        assert.match(sql, /SUM\(_sample_interval\) AS count/);
+        return upstreamResponse([{ value: "natal", count: 4 }, { value: "transit", count: 1 }]);
+      }
       if (sql.includes("blob3 AS value")) {
         assert.match(sql, /blob1 = 'reading_completed'/);
         assert.match(sql, /SUM\(_sample_interval\) AS count/);
@@ -423,6 +429,7 @@ test("web visits and completed readings appear in combined and web history summa
       }
       if (sql.includes("GROUP BY event")) return upstreamResponse([
         { event: "web_visit", count: 12 },
+        { event: "astrology_chart_completed", count: 5 },
         { event: "reading_completed", count: platform === "web" ? 3 : 8 },
         { event: "app_active", count: 4 }
       ]);
@@ -437,6 +444,13 @@ test("web visits and completed readings appear in combined and web history summa
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.web_visit, 12);
+    assert.equal(body.astrology_chart_completed, 5);
+    assert.deepEqual(body.distributions.chart_type.rows, [{ value: "natal", count: 4 }, { value: "transit", count: 1 }]);
+    assert.equal(body.reading_completed_average_card_count, 3);
+    const queries = buildAnalyticsQueries("7d", platform);
+    assert.match(queries.event_totals, /'astrology_chart_completed'/);
+    assert.match(queries.daily_trend, /'astrology_chart_completed'/);
+    assert.doesNotMatch(queries.reading_metrics, /astrology_chart_completed/);
     assert.equal(body.reading_completed, platform === "web" ? 3 : 8);
     assert.deepEqual(body.distributions.deck_type.rows, [{ value: "lenormand", count: platform === "web" ? 2 : 5 }]);
     assert.equal(body.platform, platform);
@@ -575,9 +589,10 @@ test("analytics returns 503 available=false only when every section fails", asyn
   assert.equal(result.available, false);
   assert.equal(result.partial, false);
   assert.equal(result.error, "analytics_unavailable");
-  assert.equal(result.failed_sections.length, 10);
+  assert.equal(result.failed_sections.length, 11);
   assert.equal(result.install_seen, null);
   assert.equal(result.reading_completed, null);
+  assert.equal(result.astrology_chart_completed, null);
   assert.equal(result.active_estimate, null);
   assert.equal(result.reading_completed_average_card_count, null);
   assert.equal(result.daily_trend, null);
