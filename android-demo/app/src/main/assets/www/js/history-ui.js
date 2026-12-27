@@ -308,7 +308,7 @@
       }
       return contains(record.question) || contains(record.reflection) || contains(detailUi.displaySpreadName(record, resolveSpread)) ||
         contains(detailUi.displayDeckName(record)) || record.cards.some(function (card) {
-          return contains(detailUi.displayCardName(record, card)) ||
+          return detailUi.cardSearchNames(record, card).some(contains) ||
             contains(detailUi.displayPositionName(record, card, resolveSpread));
         });
     }

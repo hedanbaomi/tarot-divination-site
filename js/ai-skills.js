@@ -264,30 +264,30 @@
   };
 
   var MYSTAGOGUS_SIGNALS = {
-    7: { kind: "yes", zh: "通行路标（倾向「是」：方向正确，果断信任并向前行动）", en: "Green-light signal (leans 'Yes': right path—trust and move forward)" },
-    8: { kind: "yes", zh: "见证路标（倾向「是」：有向导在场，须以绝对诚实做出慎重抉择）", en: "Witness signal (leans 'Yes' if chosen wisely and honestly)" },
-    16: { kind: "yes", zh: "疗愈绿灯（倾向「是」：修复稳固、药物见效、重归完整）", en: "Healing green-light (leans 'Yes': medicine, fixing, stabilizing)" },
-    24: { kind: "yes", zh: "战车通行（明确肯定「是」：向前推进、出行移动、跨界上升）", en: "Affirmative signal ('Yes': forward action, travel, ascent)" },
-    30: { kind: "yes", zh: "明灯路标（倾向「是」：点燃内在中心之光，信任自己稳步推进）", en: "Beacon signal (leans 'Yes': trust inner light at the centre)" },
-    64: { kind: "yes", zh: "真言路标（明确「是」：事实确凿、正直有益，坦诚直面即可通行）", en: "Truth signal (clear 'Yes': truthful, balanced, and helpful)" },
-    67: { kind: "yes", zh: "荣光路标（明确「是」：正向成局、尊重与充沛生机确认）", en: "Splendour signal (clear 'Yes': success, joy, and harmony)" },
-    22: { kind: "stop", zh: "死路红灯（明确「否/空」：此路不通，立即停手转向）", en: "Dead-end stop signal (hard 'No' / empty—halt and redirect)" },
-    27: { kind: "stop", zh: "荒漠红线（严正警告：已抵强力门槛，切勿再往前越界）", en: "Threshold warning (go no further—powerful boundary)" },
-    37: { kind: "stop", zh: "亵渎红灯（明确「否」：环境有毒、贪婪腐败或压迫，远离污染源）", en: "Toxic red-light (hard 'No': corruption, greed, oppression, poison)" },
-    52: { kind: "stop", zh: "门槛拦截（明确「否/停止」：保护性守卫拦路，须重新思考勿硬闯）", en: "Threshold block (hard 'No/Stop': protective barrier—rethink)" },
-    61: { kind: "stop", zh: "分离路标（倾向「否/离开」：时代结束，果断放手转身往前走）", en: "Separation signal ('No / walk away': let go and move forward)" },
-    62: { kind: "wait", zh: "限制减速（倾向「否/等待」：保护性暂停、减量放慢，眼下不宜强求）", en: "Limiter signal ('No / wait': protective pause, slow down, small dose)" },
-    70: { kind: "wait", zh: "暂挫路标（当下「否/时机不对」：暂时受挫需认清极限，属黎明前的黑暗而非绝境）", en: "Not-now signal ('No / bad timing': temporary setback—dark before dawn)" },
-    72: { kind: "stop", zh: "束缚红灯（明确「否/勿动」：力量被锁定移出流通，当下无法行动）", en: "Binder stop signal (hard 'No / don't': bound up and unable to act)" },
-    77: { kind: "stop", zh: "严厉止步（立即停手守密：伤人、泄密或妄动将招致严惩与反噬）", en: "Immediate halt signal (stop & keep silent—reckless harm or leak risks ruin)" },
-    78: { kind: "stop", zh: "空容器红灯（明确「否/零」：空壳废话、失能或失忆，勿再徒劳投入）", en: "Empty-vessel stop (hard 'No / Zero': hollow shell, futility, or memory loss)" },
-    14: { kind: "wait", zh: "静默路标（闭嘴守密、停手勿问，有些事无需知道，三思而后言）", en: "Silence signal (keep quiet, do not act or pry, guard secrets)" },
-    39: { kind: "wait", zh: "幽暗潜行（倾向「否/等待」：局势隐蔽未明，原地踏水、藏锋信直觉）", en: "Obscure-path signal ('No / wait': stay hidden, tread water, trust instincts)" },
-    41: { kind: "wait", zh: "退守圣所（「尚未/时机未到」：先隐身退入安全处充电休整）", en: "Sanctuary signal ('Not yet': withdraw, go invisible, recharge in safety)" },
-    33: { kind: "gate", zh: "东门时空标（倾向「可能/是」：正在破晓成型的近未来、新知与新入口）", en: "East Gate marker ('Possible / Yes': forming near-term future & new opening)" },
-    34: { kind: "gate", zh: "南门时空标（倾向「是/积极」：烈火淬炼后的远期结果与高峰显化）", en: "South Gate marker ('Yes / positive': volatile creative fire & long-term outcome)" },
-    35: { kind: "gate", zh: "西门时空标（倾向「大概不是/不再可行」：正在退潮放缓的近期旧事，但双向门仍可能回潮）", en: "West Gate marker ('Probably not / no longer viable': receding recent past that may still echo)" },
-    36: { kind: "gate", zh: "北门时空标（明确「否/已逝」：彻底封存翻篇、绝不回头的远古过去）", en: "North Gate marker (hard 'No / gone': closed ancient past that will not return)" }
+    7: { kind: "yes", zh: "问方向通常答是，先看道路落在当下、过去还是受阻位", en: "Green-light signal (leans 'Yes': right path—trust and move forward)" },
+    8: { kind: "yes", zh: "守护者在场，面临重要选择，须诚实谨慎", en: "Witness signal (leans 'Yes' if chosen wisely and honestly)" },
+    16: { kind: "yes", zh: "治疗倾向于肯定，受阻时所选方法无助修复，勿据牌判断疗效", en: "Healing green-light (leans 'Yes': medicine, fixing, stabilizing)" },
+    24: { kind: "yes", zh: "战车答是，可指出行、搬迁或灵视之旅", en: "Affirmative signal ('Yes': forward action, travel, ascent)" },
+    30: { kind: "yes", zh: "Phanos 倾向于肯定，信任内在之光，留意过去和受阻的位置", en: "Beacon signal (leans 'Yes': trust inner light at the centre)" },
+    64: { kind: "yes", zh: "真实之声在有利位置肯定所选方向，受阻时须核实可信度", en: "Truth signal (clear 'Yes': truthful, balanced, and helpful)" },
+    67: { kind: "yes", zh: "辉煌答是，成功未必伴随外界的认可", en: "Splendour signal (clear 'Yes': success, joy, and harmony)" },
+    22: { kind: "stop", zh: "死路答否，区分眼前的收益与长远的结果", en: "Dead-end stop signal (hard 'No' / empty—halt and redirect)" },
+    27: { kind: "stop", zh: "内在荒漠涉及界阈与行动的后果，问方法时视牌位判断是否适合灵视", en: "Threshold warning (go no further—powerful boundary)" },
+    37: { kind: "stop", zh: "亵渎之地倾向于否，结合问题分辨失衡、贪婪和环境污染", en: "Toxic red-light (hard 'No': corruption, greed, oppression, poison)" },
+    52: { kind: "stop", zh: "界阈守护者拦住前路，问安全时也可能指保护", en: "Threshold block (hard 'No/Stop': protective barrier—rethink)" },
+    61: { kind: "stop", zh: "分离倾向于否，一段联系结束，问防护时也可指与危险隔开", en: "Separation signal ('No / walk away': let go and move forward)" },
+    62: { kind: "wait", zh: "限制提示暂停或放慢，问安全时可能是保护", en: "Limiter signal ('No / wait': protective pause, slow down, small dose)" },
+    70: { kind: "wait", zh: "失败指眼下不成，区分暂时受挫和最终结果", en: "Not-now signal ('No / bad timing': temporary setback—dark before dawn)" },
+    72: { kind: "stop", zh: "收束者表示受限、不能或不宜行动", en: "Binder stop signal (hard 'No / don't': bound up and unable to act)" },
+    77: { kind: "stop", zh: "魔法死亡是越界警告，须停下检查可能造成的伤害", en: "Immediate halt signal (stop & keep silent—reckless harm or leak risks ruin)" },
+    78: { kind: "stop", zh: "空洞容器指无、否或零，可能徒有形式", en: "Empty-vessel stop (hard 'No / Zero': hollow shell, futility, or memory loss)" },
+    14: { kind: "wait", zh: "缄默通常要守密或暂停，受阻时可能恰好需要开口", en: "Silence signal (keep quiet, do not act or pry, guard secrets)" },
+    39: { kind: "wait", zh: "飘渺之路有隐情，宜等待并保持隐藏", en: "Obscure-path signal ('No / wait': stay hidden, tread water, trust instincts)" },
+    41: { kind: "wait", zh: "避难所指时机未到，问安全时须结合牌位", en: "Sanctuary signal ('Not yet': withdraw, go invisible, recharge in safety)" },
+    33: { kind: "gate", zh: "东门指正在形成的机会，近未来仍有可能", en: "East Gate marker ('Possible / Yes': forming near-term future & new opening)" },
+    34: { kind: "gate", zh: "南门指较长远的发展，创造力强而易变", en: "South Gate marker ('Yes / positive': volatile creative fire & long-term outcome)" },
+    35: { kind: "gate", zh: "西门指刚过去、仍可能回返的事物，问前路多半不可行", en: "West Gate marker ('Probably not / no longer viable': receding recent past that may still echo)" },
+    36: { kind: "gate", zh: "北门指久远的过去，事已过去，影响仍可能相关", en: "North Gate marker (hard 'No / gone': closed ancient past that will not return)" }
   };
 
   // Complete 78-card canonical English fact atoms from Josephine McCarthy's Mystagogus_Keyword.pdf
@@ -373,18 +373,11 @@
   };
 
   var MYSTAGOGUS_ZH_SUPPLEMENTS = {
-    16: "极性倾向「是」；含医药救治与修复加固",
-    24: "极性明确「是」；含字面出行、车辆载具与跨阶段上升",
-    33: "极性倾向「可能/是」",
-    34: "极性倾向「是/积极」；留意高热波动能量",
-    35: "极性倾向「大概不是/不再可行」",
-    37: "极性明确「否」；警示有毒压迫环境或实质污染毒害",
-    41: "时机判词：「尚未/时机未到」",
-    49: "字面亦含年长女性、母系血脉或更年期阶段",
-    66: "字面亦指电路/电器突发故障",
-    71: "含暗中窥探（spying）、作弊偷窃与成瘾性纠缠",
-    75: "含被魅惑障眼（glamoured）或洗脑精神控制",
-    78: "字面亦含机能丧失或记忆减退/失忆（loss of memory）"
+    49: "也可指女性血脉、女家长或更年期",
+    59: "还可指剪除枯木、手术等切除之意，不能据此决定医疗处置",
+    71: "也涉及窥探、偷窃与成瘾",
+    75: "还可指受到魅惑或洗脑",
+    78: "也可指功能或记忆的丧失"
   };
 
   // Canonical concept tags connecting LXXXI & Mystagogus cards to spread position concepts
@@ -454,23 +447,23 @@
     { concept: "holder-of-light", re: /持光者|holder\s*of\s*light/i },
     { concept: "abyss", re: /^深渊$|\babyss\b/i },
     { concept: "underworld", re: /冥界|地下世界|\bunderworld\b/i },
-    { concept: "light-bearer", re: /光之承载|light\s*bearer/i },
+    { concept: "light-bearer", re: /承光者|持光者|光之承载|light\s*bearer/i },
     { concept: "mercy", re: /^慈悲$|\bmercy\b/i },
     { concept: "imprisoner", re: /监禁者|\bimprisoner\b/i },
-    { concept: "binder", re: /束缚者|\bbinder\b/i },
+    { concept: "binder", re: /收束者|束缚者|\bbinder\b/i },
     { concept: "pure-balance", re: /纯粹平衡|pure\s*balance/i },
     { concept: "balance", re: /^平衡$|\bbalance\b/i },
     { concept: "grindstone", re: /砥砺石|磨石|grindstone|millstone/i },
     { concept: "ordeal", re: /^磨难$|\bordeal\b/i },
     { concept: "unraveller", re: /分解者|解开者|^解开$|心智与分解|unravell/i },
-    { concept: "threshold-guardian", re: /界线守卫|门槛守卫|threshold\s*guardian/i },
+    { concept: "threshold-guardian", re: /界阈守护者|界线守卫|门槛守卫|threshold\s*guardian/i },
     { concept: "weaver", re: /创造织者|weaver\s*of\s*creation/i },
-    { concept: "fate-weavers", re: /命运编织者|fate\s*weavers/i },
+    { concept: "fate-weavers", re: /命运织者|命运编织者|fate\s*weavers/i },
     { concept: "inner-temple", re: /内在神殿|inner\s*temple/i },
     { concept: "inner-worlds", re: /内在世界|inner\s*worlds/i },
     { concept: "companion", re: /^伴侣$|\bcompanion\b/i },
-    { concept: "daimon", re: /守护灵|\bdaimon\b/i },
-    { concept: "wheel-of-fate", re: /命运之轮|wheel\s*of\s*fate/i },
+    { concept: "daimon", re: /^守护者$|守护灵|\bdaimon\b/i },
+    { concept: "wheel-of-fate", re: /命运之轮|^轮转$|wheel\s*of\s*fate/i },
     { concept: "fate-cycle", re: /当前命运循环|fate\s*cycle/i },
     { concept: "taker", re: /夺取者|\btaker\b/i },
     { concept: "mother-earth", re: /大地之母|mother\s*earth/i },
@@ -492,12 +485,12 @@
     { concept: "partnership", re: /伙伴关系|\bpartnership\b/i },
     { concept: "relationships", re: /^关系$|\brelationships\b/i },
     { concept: "communication", re: /^沟通$|\bcommunication\b/i },
-    { concept: "limiter", re: /限制者|\blimiter\b/i },
+    { concept: "limiter", re: /^限制$|限制者|\blimiter\b/i },
     { concept: "staff", re: /^法杖$|\bstaff\b/i },
     { concept: "foundation", re: /^基石$|^基础$|\bfoundation(?:\s*stone)?\b/i },
     { concept: "union", re: /^结合$|^联合$|\bunion\b/i },
-    { concept: "progenitor", re: /始源者|\bprogenitor\b/i },
-    { concept: "endurance", re: /^耐力$|\bendurance\b/i },
+    { concept: "progenitor", re: /祖气|始源者|\bprogenitor\b/i },
+    { concept: "endurance", re: /^忍耐$|^耐力$|\bendurance\b/i },
     { concept: "danger", re: /^危险$|\bdanger\b/i },
     { concept: "east", re: /^东方$|^east$/i },
     { concept: "south", re: /^南方$|^south$/i },
@@ -545,7 +538,7 @@
     "direction": {
       family: "signal-filter",
       isFilter: true,
-      circuitZh: "【寻物方位罗盘·字面物象匹配优先】以 [1中心] 核对所寻目标状态，在 [2东 / 3南 / 4西 / 5北] 中**优先采信牌面器物、人物或场景特征与所寻目标字面契合**的方位（如寻文书信件看沟通/图书馆/侍者牌，寻宠物看同伴/自然牌），其次采信强通畅成功信号（相邻两方位同强则取夹角如东南/西南；愚者/空容器/死路代表零点不在该方向；全盘无匹配信号则提示扩大搜索半径），勿逐位硬凑。",
+      circuitZh: "【寻物方位罗盘·字面物象匹配优先】以 [1中心] 核对所寻目标状态，在 [2东 / 3南 / 4西 / 5北] 中**优先采信牌面器物、人物或场景特征与所寻目标字面契合**的方位（如寻文书信件看沟通/图书馆/侍者牌，寻宠物看同伴/自然牌），其次采信强通畅成功信号（相邻两方位同强则取夹角如东南/西南；愚者/空洞容器/死路代表零点不在该方向；全盘无匹配信号则提示扩大搜索半径），勿逐位硬凑。",
       circuitEn: "[Compass Location Spread—Literal Object Match First] Check [1 Centre] for target state, then in [2 East / 3 South / 4 West / 5 North] prioritize directions whose card imagery or literal objects match what is sought (e.g. letters/library for documents, creature/nature cards for pets), followed by strong success signals (combine adjacent strong slots into NE/SE/SW/NW; Fool/Empty Vessel/Dead End = zero/not there; if none match, widen search radius)."
     },
     "resources": {
@@ -605,7 +598,7 @@
     "mystagogus-layout": {
       family: "sacred-map",
       isFilter: false,
-      circuitZh: "按之字形叙事团块推进（严禁1→18挨个点名）：①源起与定力(1始源者 + 2耐力↔3解开) → ②关系与家宅根基(4伙伴关系 + 5炉灶) → ③双过去门分流(6西门[暂退仍可能回潮] vs 7北门[彻底翻篇永不回头]) → ④当下核心博弈(8命运编织者 + 9道路[可行]↔10束缚者[禁动] + 11礼物↔12冥界对手) → ⑤潜意识与内在流入(13梦境→14内在世界) → ⑥行动忠告与双未来门(15守护灵建议↔16危险警示 → 17东门[近未来路径] vs 18南门[远期终局])。",
+      circuitZh: "沿闪电形布局连读，避免逐位复述。先看 1 祖气与 2 忍耐、3 分解者。再看 4 伙伴关系、5 炉灶，区分 6 西门仍可能回返和 7 北门已过而影响犹存。围绕 8 命运织者，对照 9 道路与 10 收束者、11 礼物与 12 地下世界。联系 13 梦境与 14 内在世界，从 15 守护者和 16 危险辨明行动与风险，最后比较 17 东门的近期走向和 18 南门的远期发展。遇到与宫位同名的牌，结合它的实际落位和同名宫位上的牌一起读。",
       circuitEn: "Advance in narrative clusters (never 1->18 roll-call!): (1) Seed & stamina [1 Progenitor + 2 Endurance ↔ 3 Unravelling], (2) Bond & base [4 Partnership + 5 Hearth], (3) Dual past gates [6 West Gate (fading, may return) vs. 7 North Gate (gone forever)], (4) Active crux [8 Fate Weavers + 9 Path (go) ↔ 10 Binder (hold) + 11 Gift ↔ 12 Underworld], (5) Inner channel [13 Dreams -> 14 Inner Worlds], (6) Counsel & dual future gates [15 Daimon ↔ 16 Danger -> 17 East Gate (near future) vs. 18 South Gate (long-term outcome)]."
     },
     "lxxxi-occult-map": {
@@ -1845,7 +1838,7 @@
     if (deckMap.mystagogus) {
       lines.push(isEnglish
         ? "- **[Mystagogus Voice & Gate Craft]** Speak with crisp, stripped-back diagnostic clarity. Honor canonical Yes/No/Wait signals (Path/Phanos/Voice of Truth/Splendour/Chariot/Healing = Yes; Dead End/Threshold Guardians/Binder/Empty Vessel/Profane Place = hard No/Stop; Silence/Obscure Path/Sanctuary/Limiter = Wait/Not yet) and specific literal keys (Choppers = surgery/clean cut; Companions = animal is the key; Oracle = further divination needed). Distinguish West Gate (probably not—fading past that CAN return) from North Gate (hard No—dead past, never returns), and East Gate (near future) from South Gate (long-term outcome). Cross-read displaced position-named cards!"
-        : "- **【Mystagogus 秘仪导师心法】** 保持清冷、直白、一针见血的诊断语感；严格采信原典内置的是/否/时机判词（道路/法诺斯/真理之声/荣光/战车/疗愈=是；死路/门槛守卫/束缚者/空容器/亵渎之地=否与止步；静默/幽暗之路/圣所[尚未]/限制者=等待勿动）与专向物象（砍伐者=断舍离或手术、同伴=动物是破局钥匙、神谕=需进一步占卜）；严分西门（大概不是·暂退仍可回潮）与北门（否·彻底死去永不回头）、东门（近未来）与南门（远期结果），并执行同名位置牌移位并读！");
+        : "- **【Mystagogus 解读】** 先看问题和落位，再判断肯定、否定或时机。道路、Phanos、真实之声、辉煌、战车、治疗通常偏向肯定。死路、界阈守护者、收束者、空洞容器、亵渎之地常指停止或否定。飘渺之路、限制多提示暂缓。缄默在受阻位可能需要开口，避难所问时机多指尚未，问安全则要看位置。啮噬者可指清除积压、切断联系，同伴可指动物，神谕可指需要继续占卜。西门所指的过去仍可能回返，北门所指的过去不会回来。东门看近期，南门看远期。若抽到与宫位同名的牌，须将实际落位和同名宫位上的牌合读。");
     }
     return lines;
   }

@@ -145,6 +145,11 @@
   pointer-events: none;
 }
 .spread-card > .card-note-link { display: none; }
+/* Keep the last lines of an M card clear of the overlaid note button. */
+.spread-card.meaning-visible:has(> .card-note-link) .spread-card-back-m .spread-card-meaning {
+  padding-block-end: 1.8rem;
+  scroll-padding-block-end: 1.8rem;
+}
 .spread-card.revealed.meaning-visible > .card-note-link,
 .free-table-card > .card-note-link, .free-board-card > .card-note-link {
   position: absolute;

@@ -136,7 +136,7 @@ test("resolveReadingDetails handles Tarot reversed meaning, Mystagogus upright-o
   const resolvedMyst = aiContext.resolveReadingDetails(mystagogusRecord, { locale: "zh-CN" });
   assert.equal(resolvedMyst.spreadFound, true);
   assert.equal(resolvedMyst.cards[0].orientation, "upright");
-  assert.equal(resolvedMyst.cards[0].cardName, "始源者");
+  assert.equal(resolvedMyst.cards[0].cardName, "祖气");
 
   // LXXXI reading in English
   const lxxxiRecord = {
