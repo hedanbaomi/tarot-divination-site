@@ -218,6 +218,19 @@ test("redirected, cross-origin, private and non-image responses cannot enter the
   }
 });
 
+test("uncached Lenormand faces stay distinct in a small offline tableau without caching substitutes", async () => {
+  const w = worker();
+  w.self.navigator.onLine = false;
+  for (let i = 1; i <= 36; i++) {
+    const number = String(i).padStart(2, "0");
+    const fallback = await w.dispatch("assets/cards/lenormand/" + number + ".jpeg");
+    assert.equal(fallback.headers.get("Content-Type"), "image/svg+xml");
+    assert.equal(fallback.headers.get("Cache-Control"), "no-store");
+    assert.ok((await fallback.text()).includes(">" + number + "</text>"));
+  }
+  assert.equal(w.stores.size, 0);
+});
+
 test("card cache is lazy, bounded after parallel writes and never stores a placeholder", async () => {
   const w = worker();
   const paths = Array.from({length: 78}, (_, i) => "assets/cards/m/m-" + String(i + 1).padStart(2, "0") + ".jpeg");
