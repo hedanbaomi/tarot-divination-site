@@ -86,7 +86,9 @@ The redesigned card table uses a fan-shaped deck around the spread, with setting
 - Revealed readings show keywords and concise interpretations based on the sources described below.
 - After **Reveal & Interpret**, tap any card in the spread to flip between its artwork and meaning without scrolling to the results section.
 
-## Readings and records in v1.5.7
+## Readings and records in v1.6.0
+
+- **Lenormand and astrology.** Explore all 36 Lenormand cards in English and Chinese, then take your spread to the AI workbench. The Astrolabe opens on the current sky and uses your saved sky location when available. Back up your charts and card readings together from the main site.
 
 - **AI-assisted readings.** Open the [AI workbench](ai.html) and supply your own API key to connect directly to OpenAI-compatible, Anthropic or Gemini providers. Use the built-in card meanings and preset spread positions as context. Keep separate conversations, back them up and restore them as JSON, or export them as Markdown. The workbench stores keys and chat history locally. When you send a message, it uses your key to authenticate directly with the selected provider and sends your question with the relevant conversation and spread context. Optional anonymous usage statistics report the model, token usage and request counts. They exclude keys, endpoints, questions and answers.
 - **Local card notes.** Each card in all three decks has its own note. Search by card name or note text, filter to cards with notes and use a separate JSON file for backup and restore. Clearing reading history preserves these notes. In the AI workbench, **Include my card notes** is off by default. Turning it on shows how many cards in the attached reading have notes. Those notes go to your configured model provider when you send a message.

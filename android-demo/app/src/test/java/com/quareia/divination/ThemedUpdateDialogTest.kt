@@ -133,7 +133,7 @@ class ThemedUpdateDialogTest {
             assertEquals(ThemedUpdateDialog.State.AVAILABLE, dialog.state)
             assertEquals("22.1 MB", dialog.badgeTextView.text.toString())
             assertTrue(dialog.versionBannerView.text.toString().contains("1.5.0"))
-            assertTrue(dialog.versionBannerView.text.toString().contains("v1.6.0"))
+            assertTrue(dialog.versionBannerView.text.toString().contains(release.tagName))
             assertTrue(dialog.notesTextView.text.toString().contains("新增主题化更新下载界面"))
 
             if (themeId == ThemeId.GROVE) {
@@ -325,10 +325,13 @@ class ThemedUpdateDialogTest {
 
     private fun sampleRelease(notes: String): ReleaseInfo {
         val size = 23_167_206L
+        // This fixture must remain newer than the installed build for the manual update flow.
+        val tag = "v9.9.9"
+        val asset = "QuareiaDivination-$tag.apk"
         return ReleaseInfo(
-            tagName = "v1.6.0",
-            assetName = "QuareiaDivination-v1.6.0.apk",
-            downloadUrl = "https://github.com/hedanbaomi/tarot-divination-site/releases/download/v1.6.0/QuareiaDivination-v1.6.0.apk",
+            tagName = tag,
+            assetName = asset,
+            downloadUrl = "https://github.com/hedanbaomi/tarot-divination-site/releases/download/$tag/$asset",
             sizeBytes = size,
             contentType = "application/vnd.android.package-archive",
             sha256Digest = "sha256:${"ab".repeat(32)}",
