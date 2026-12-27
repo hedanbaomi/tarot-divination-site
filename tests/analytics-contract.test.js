@@ -138,6 +138,8 @@ test("the bilingual privacy notice is present in the footer attribution area", f
   assert.ok(zh.indexOf("不收集邮箱") !== -1, "zh privacy states it does not collect email");
   assert.ok(en.indexOf("Cloudflare Web Analytics") !== -1, "en privacy mentions Cloudflare Web Analytics");
   assert.ok(en.indexOf("does not collect email addresses") !== -1, "en privacy states it does not collect email");
+  assert.match(zh, /星盘类型与排盘次数.+不收集.+出生资料/);
+  assert.match(en, /astrology chart counts by type.+does not collect.+birth details/);
 });
 
 test("only Cloudflare performance and the guarded unified collector are wired up", function () {

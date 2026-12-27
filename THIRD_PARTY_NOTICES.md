@@ -95,6 +95,15 @@ MPL-2.0.
 Access to the website grants no permission to copy, redistribute, extract, or
 reuse them. Original scan masters are not hosted on the public asset service.
 
+## Astrolabe
+
+- [Astronomy Engine](https://github.com/cosinekitty/astronomy) for JavaScript, version 2.1.19, © 2019–2023 Don Cross. The bundled [browser library](js/vendor/astronomy-engine.js) retains the MIT licence and copyright notice.
+- Selected glyph outlines in [astro-glyphs.js](js/astro-glyphs.js) are adapted from [Noto Sans Symbols](https://github.com/google/fonts/tree/main/ofl/notosanssymbols), © 2022 The Noto Project Authors, under the [SIL Open Font License 1.1](assets/astro/OFL.txt).
+- [GeoNames](https://www.geonames.org/) locations, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [offline atlas](docs/astro-atlas.md) selects and combines records, rounds coordinates, and adjusts names, aliases and some default zones.
+- Made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). The [land outlines](docs/astro-map.md) are adapted from the public-domain 1:110m Land dataset.
+- The five minor-body vector series are based on [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/). Selected stellar coordinates and proper motions are from the Yale Bright Star Catalogue, 5th revised edition, via [the BSC5 conversion](https://github.com/brettonw/YaleBrightStarCatalog).
+- The study exercises refer to Josephine McCarthy's Quareia Apprentice M1 L8 and to the works named in the reading guides. References use the page order of the consulted editions. No source books, scanned pages or personal practice records are bundled. Rights to the publications remain with their respective holders.
+
 ## Other publication-derived content
 
 Some tarot interpretations and spread descriptions were compiled, adapted, or

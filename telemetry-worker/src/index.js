@@ -3,12 +3,13 @@
  *
  * Endpoints:
  *  - POST /v1/events        — one validated event (install_seen, daily_active,
- *                             reading_completed, app_active); app_active also
+ *                             reading_completed, astrology_chart_completed, app_active); app_active also
  *                             updates the D1 install_state table. The AI
  *                             interpretation event ai_usage is stored only in
  *                             the D1 ai_usage table and never in Analytics
  *                             Engine.
  *  - GET  /v1/announcements — public announcements for a platform/version.
+ *  - GET  /v1/sky-location  — stateless, approximate connection location.
  *  - GET  /admin            — same-origin admin page (announcements + stats).
  *  - POST /admin/verify     — admin token check.
  *  - /admin/api/*           — token-authenticated announcements CRUD + stats.
@@ -25,14 +26,16 @@
  *    no persistent IP digest is kept.
  *  - Only Cloudflare's connection country and first-level subdivision fields
  *    (request.cf.country, regionCode, region) are stored. City, postal code,
- *    coordinates, metro code, and all client-supplied geo fields are ignored.
+ *    coordinates, metro code, and all client-supplied geo fields are ignored by ingest.
+ *    Sky location returns only the edge city, time zone and rounded coordinates
+ *    to the caller without reading IP headers, logging or storing anything.
  *  - Timestamps come from the server clock, never the client.
  *  - D1 stores only the anonymous install state (hash, app version, locale,
  *    platform/environment, Android major where applicable, first/last seen),
  *    the anonymous AI usage counters (request id, model id, platform, usage
  *    kind, token total, timestamp) and announcements; never an IP,
  *    User-Agent, device model, city, card, spread, question, note or history.
- *  - On success the worker returns 204 with an empty body.
+ *  - On success event ingest returns 204 with an empty body.
  *  - Admin endpoints are deny-by-default: the ADMIN_TOKEN secret is required
  *    and compared in constant time from the Authorization: Bearer header only.
  *
@@ -44,7 +47,9 @@ import { handleAnnouncements, publicAnnouncementHeaders, hasD1Binding } from "./
 import { recordInstallActivity, cleanupInactiveInstalls } from "./stats.js";
 import { recordAiUsage, cleanupAiUsage } from "./ai-usage.js";
 import { handleAdminPage, handleAdminVerify, handleAdminApi } from "./admin.js";
+import { CHART_TYPES } from "./chart-types.js";
 import { handleIOSUpdate } from "./ios-update.js";
+import { handleSkyLocation } from "./sky-location.js";
 
 const SCHEMA_VERSION = 1;
 const MAX_BODY_BYTES = 1024;
@@ -59,6 +64,7 @@ const EVENT_DEFS = {
   install_seen: {},
   daily_active: {},
   web_visit: {},
+  astrology_chart_completed: { chart_type: "string" },
   reading_completed: { deck_type: "string", card_count: "int" },
   app_active: { version_code: "optional_int" },
   ai_usage: {
@@ -72,8 +78,7 @@ const EVENT_DEFS = {
 const DECK_TYPES = new Set(["tarot", "mystagogus", "lxxxi", "lenormand"]);
 const LENORMAND_COUNTS = new Set([1, 2, 3, 5, 9, 36]);
 
-// AI interpretation usage events. Only the web and Android clients emit them.
-const AI_USAGE_PLATFORMS = new Set(["android", "web"]);
+const WEB_ANDROID_PLATFORMS = new Set(["android", "web"]);
 const AI_USAGE_KINDS = new Set(["conversation", "compression"]);
 const AI_REQUEST_ID_PATTERN = /^[0-9a-f]{32}$/;
 // 1..128 ASCII characters, starting alphanumeric: 1 + up to 127 more.
@@ -151,6 +156,8 @@ export const __test = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/v1/sky-location") return handleSkyLocation(request, url);
 
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true }, 200);
@@ -405,8 +412,7 @@ function validateEvent(event) {
     return { ok: false, error: "invalid_event_platform" };
   }
 
-  if (type === "ai_usage" && !AI_USAGE_PLATFORMS.has(value.platform)) {
-    // Only the website and Android clients report AI interpretation usage.
+  if ((type === "ai_usage" || type === "astrology_chart_completed") && !WEB_ANDROID_PLATFORMS.has(value.platform)) {
     return { ok: false, error: "invalid_event_platform" };
   }
 
@@ -461,6 +467,10 @@ function validateEvent(event) {
     if (!validateField(event, value, field, ftype)) {
       return { ok: false, error: "invalid_field:" + field };
     }
+  }
+
+  if (type === "astrology_chart_completed" && !Object.hasOwn(CHART_TYPES, value.chart_type)) {
+    return { ok: false, error: "invalid_chart_type" };
   }
 
   if (type === "reading_completed") {
@@ -560,18 +570,20 @@ function writeDataPoint(env, event, geo) {
     throw new Error("telemetry_binding_missing");
   }
 
+  const chart = event.event === "astrology_chart_completed";
   const blobs = [
     event.event,
     event.install_hash,
     event.deck_type || "",
-    geo.country,
-    geo.subdivisionCode,
-    geo.regionName,
+    chart ? "" : geo.country,
+    chart ? "" : geo.subdivisionCode,
+    chart ? "" : geo.regionName,
     event.app_version,
     event.locale,
     event.platform,
     event.env_version
   ];
+  if (chart) blobs.push(event.chart_type);
   const doubles = [
     event.event === "reading_completed" ? Number(event.card_count) : 0,
     Number(event.android_major),

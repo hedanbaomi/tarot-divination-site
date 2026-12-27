@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="css/card-notes.css?v=ea389dc7">
   <link rel="stylesheet" href="css/lxxxi-realms.css?v=7810ea5b">
   <link rel="stylesheet" href="css/reading-image.css?v=5e333386">
-  <link rel="stylesheet" href="css/full-backup.css?v=f7ba068d">
+  <link rel="stylesheet" href="css/full-backup.css?v=74f0bf68">
 </head>
 <body>
   <div class="sky-moon" id="skyMoon" role="button" tabindex="0"
@@ -59,6 +59,7 @@
           aria-controls="cardNotesDialog" data-i18n="notes.library">卡牌笔记</button>
         <button class="btn-mini history-open-btn" id="historyOpenBtn" type="button"
           aria-haspopup="dialog" aria-controls="historyDialog" data-i18n="history.open">占卜历史</button>
+        <a class="btn-mini ai-open-link" id="astroOpenLink" href="astrology.html" style="text-decoration:none" data-i18n="astro.open">占星</a>
         <a class="btn-mini ai-open-link" id="aiOpenLink" href="ai.html"
           style="display:inline-flex;align-items:center;text-decoration:none" data-i18n="ai.open">AI 解牌</a>
         <button class="btn-mini announcement-open-btn" id="announcementOpenBtn" type="button"
@@ -373,7 +374,7 @@
 
         <div class="full-backup-privacy" id="fullBackupPrivacy" role="note">
           <p class="full-backup-privacy-main" data-i18n="fullBackup.privacyMain">
-            全量备份包含：占卜历史、卡牌笔记、自定义牌阵、AI 对话记录，以及界面主题与语言偏好。所有导出与恢复均在本机本地完成，不经过任何网络上传。
+            在本机备份占卜历史、卡牌笔记、自定义牌阵、AI 对话、界面偏好和选中的星盘档案。备份和恢复不会上传文件。
           </p>
           <p class="full-backup-privacy-security" data-i18n="fullBackup.privacySecurity">
             安全提示：出于隐私保护，全量备份明确不包含 AI API Key、模型端点或服务商配置；更换设备后请在 AI 设置中重新填写密钥。
@@ -389,10 +390,12 @@
               data-i18n="fullBackup.refresh">刷新统计</button>
           </div>
           <p class="full-backup-section-desc" data-i18n="fullBackup.exportDesc">
-            将当前设备上的各模块数据打包为单个 JSON 文件，便于换设备迁移或长期归档。
+            生成一份明文 JSON 文件。星盘、笔记和对话可能含个人资料，请妥善保管。
           </p>
           <ul class="full-backup-counts" id="fullBackupLocalCounts" aria-label="本地数据统计"
             data-i18n-aria-label="fullBackup.countsAria"></ul>
+          <label class="full-backup-astro-option"><input type="checkbox" id="fullBackupIncludeAstrology">
+            <span data-i18n="fullBackup.includeAstrology">包含占星资料（星盘、出生资料、默认参考地、备注和研习日志）</span></label>
           <p class="full-backup-unavailable" id="fullBackupUnavailable" hidden></p>
           <div class="full-backup-actions">
             <button class="btn btn-accent" id="fullBackupExportBtn" type="button"
@@ -824,7 +827,7 @@
       <div class="footer-foot">
         <h2 class="footer-heading" data-i18n="footer.privacyTitle">隐私与统计</h2>
         <p class="attribution-privacy" data-i18n="privacy.analytics">
-          本站使用匿名浏览器标识，将访问量、活跃浏览器和完成解牌次数及国家/省州级地区分布汇总至与手机端共用的统计后台，可随时关闭；另使用 Cloudflare Web Analytics 统计访问量与页面性能。不收集邮箱、占卜内容、抽牌结果或本地历史记录。
+          本站使用匿名浏览器标识，将访问量、活跃浏览器、完成解牌次数、星盘类型与排盘次数、AI 模型 ID / Token 用量 / 对话轮数及国家/省州级地区分布汇总至与手机端共用的统计后台，可随时关闭。另使用 Cloudflare Web Analytics 统计访问量与页面性能。不收集邮箱、占卜内容、抽牌结果、出生资料、星位、笔记或本地历史记录。
         </p>
         <p class="attribution-privacy ai-privacy-note" data-i18n="privacy.ai">
           AI 解牌使用的 API Key 与聊天记录均只保存在当前设备本地；发起对话时仅向你配置的大模型接口地址直连发送提问与所选占卜牌意，本站后台不接收、不中转也不存储任何密钥或对话内容。
@@ -840,7 +843,7 @@
   <script src="js/lxxxi-data.js?v=bdc14aea"></script>
   <script src="js/spreads.js?v=74afd932"></script>
   <script src="js/i18n-data-en.js?v=d6a2ccc1"></script>
-  <script src="js/i18n.js?v=1f2ffa1a"></script>
+  <script src="js/i18n.js?v=b53ea5c5"></script>
   <script src="js/theme.js?v=44965632"></script>
   <template id="webAnnouncementsModule">
     <script src="js/announcements.js?v=b50d452a"></script>
@@ -863,14 +866,15 @@
   <script src="js/reading-image-ui.js?v=0ae6a8f4"></script>
   <script src="js/history-detail-ui.js?v=aa125bfc"></script>
   <script src="js/history-stats-ui.js?v=17ab46a8"></script>
-  <script src="js/history-ui.js?v=dc36d6c1"></script>
+  <script src="js/history-ui.js?v=53e8dd94"></script>
   <script src="js/ai-chat-store.js?v=918f3f4d"></script>
-  <script src="js/full-backup.js?v=4eafca35"></script>
-  <script src="js/full-backup-ui.js?v=1db7a4c3"></script>
+  <script src="js/astro-store.js?v=5009104d"></script>
+  <script src="js/full-backup.js?v=8a3a9227"></script>
+  <script src="js/full-backup-ui.js?v=b9efa9d9"></script>
   <script src="js/shuffle-gesture.js?v=495eb9f4"></script>
   <script src="js/free-board-ui.js?v=5f36df4a"></script>
   <script src="js/platform.js?v=9329788c"></script>
-  <script src="js/app.js?v=69e0b5d0"></script>
+  <script src="js/app.js?v=bf3faf37"></script>
   <script src="js/deck-ring.js?v=b844d121"></script>
   <script src="js/deck-shuffle.js?v=a4bf68d3"></script>
   <div class="spread-popover" id="spreadPopover" hidden role="dialog" aria-modal="false"
@@ -885,7 +889,7 @@
   <script src="js/segmented.js?v=482fa352"></script>
   <script src="js/celestial-sky.js?v=cdd21006" defer></script>
   <script src="js/web-analytics.js?v=af241000"></script>
-  <script src="js/web-telemetry.js?v=cbf3917d"></script>
+  <script src="js/web-telemetry.js?v=585193ef"></script>
   <script>
     (function () {
       var btn = document.getElementById("settingsOpenBtn");

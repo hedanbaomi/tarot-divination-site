@@ -195,3 +195,56 @@ test("web schema rejects native fields and content; other platforms cannot emit 
   assert.equal((await worker.fetch(makeRequest("https://telemetry.test/v1/events", { method: "POST", body: makeEvent("web_visit") }), env)).status, 400);
   assert.equal(env.TELEMETRY.points.length, 0);
 });
+
+test("chart telemetry uses only a type, separate from readings, and honors opt-out", async () => {
+  const analytics = mockAnalytics();
+  const page = browser({ env: makeEnv({ db: createMockD1(), analytics }) });
+  await settle();
+  const bridge = page.window.DivinationWebTelemetry;
+  const initial = page.calls.length;
+  for (const bad of [null, {}, ["natal"], "natal/private", "unknown", "__proto__"]) {
+    assert.equal(await bridge.logAstrologyChart(bad), false);
+  }
+  assert.equal(page.calls.length, initial);
+  const types = [
+    "natal", "transit", "synastry", "composite", "davison", "solar", "lunar",
+    "progression", "arc", "horary", "election", "relocation", "event", "draconic"
+  ];
+  for (const type of types) {
+    assert.equal(await bridge.logAstrologyChart(type, { notes: "ignored" }), true);
+    const { event, init } = page.calls.at(-1);
+    assert.equal(event.event, "astrology_chart_completed");
+    assert.equal(event.chart_type, type);
+    assert.equal(init.referrerPolicy, "no-referrer");
+    assert.deepEqual(Object.keys(event).sort(),
+      ["app_version", "chart_type", "event", "install_hash", "locale", "platform", "schema_version"]);
+    const point = analytics.points.at(-1);
+    assert.equal(point.blobs[10], type);
+    assert.equal(point.blobs[2], "");
+    assert.equal(point.doubles[0], 0);
+  }
+  const pending = bridge.logAstrologyChart("natal");
+  bridge.setEnabled(false);
+  assert.equal(await pending, false);
+  assert.equal(await bridge.logAstrologyChart("natal"), false);
+  assert.equal(page.calls.length, initial + types.length);
+  assert.equal(page.store.has(key("id")), false);
+});
+
+test("chart ingest omits geography and rejects arbitrary content or unsupported platforms", async () => {
+  const analytics = mockAnalytics();
+  const env = makeEnv({ analytics });
+  const event = makeEvent("astrology_chart_completed", { chart_type: "natal" });
+  const post = (body) => worker.fetch(makeRequest("https://telemetry.test/v1/events", {
+    method: "POST", body, cf: { country: "US", regionCode: "CA", region: "California" }
+  }), env);
+  assert.equal((await post(event)).status, 204);
+  assert.deepEqual(analytics.points[0].blobs.slice(2, 6), ["", "", "", ""]);
+  for (const extra of [
+    { chart_type: "constructor" }, { chart_type: "unknown" }, { chart_type: null }, { chart_type: ["natal"] },
+    { platform: "ios", android_major: undefined, ios_major: 17 },
+    ...["name", "birth_date", "time", "place", "latitude", "longitude", "notes", "positions",
+      "card_count", "deck_type"].map((field) => ({ [field]: "ignored" }))
+  ]) assert.equal((await post({ ...event, ...extra })).status, 400);
+  assert.equal(analytics.points.length, 1);
+});

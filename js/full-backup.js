@@ -2,6 +2,7 @@
   "use strict";
 
   var defaultDeps = {
+    astroStore: root && root.AstroStore,
     historyRecords: root && root.DivinationHistoryRecords,
     historyStore: root && root.DivinationHistoryStore,
     cardNotesStore: root && root.DivinationCardNotesStore,
@@ -11,6 +12,7 @@
     i18n: root && root.DivinationI18n
   };
   if (typeof module !== "undefined" && module.exports) {
+    defaultDeps.astroStore = defaultDeps.astroStore || require("./astro-store.js");
     try { defaultDeps.historyRecords = defaultDeps.historyRecords || require("./history-records.js"); } catch (_e) {}
     try { defaultDeps.historyStore = defaultDeps.historyStore || require("./history-store.js"); } catch (_e) {}
     try { defaultDeps.cardNotesStore = defaultDeps.cardNotesStore || require("./card-notes-store.js"); } catch (_e) {}
@@ -27,7 +29,7 @@
   var BACKUP_FORMAT = "quareia-full-backup";
   var BACKUP_VERSION = 1;
   var MAX_BACKUP_BYTES = 16 * 1024 * 1024;
-  var SECTION_KEYS = Object.freeze(["history", "cardNotes", "customSpreads", "aiChats", "preferences"]);
+  var SECTION_KEYS = Object.freeze(["history", "cardNotes", "customSpreads", "aiChats", "preferences", "astrology"]);
   var VALID_THEMES = Object.freeze([
     "celestial",
     "parchment",
@@ -845,7 +847,8 @@
       cardNotes: 0,
       customSpreads: 0,
       aiChats: 0,
-      preferences: 0
+      preferences: 0,
+      astrology: 0
     };
     var availableSections = [];
 
@@ -873,6 +876,19 @@
       sections.preferences = validatePreferencesSection(envelope.sections.preferences);
       counts.preferences = Object.keys(sections.preferences).length;
       availableSections.push("preferences");
+    }
+    if (hasOwn(envelope.sections, "astrology")) {
+      var astrology = envelope.sections.astrology;
+      assertPlainObject(astrology, "sections.astrology");
+      assertOnlyKeys(astrology, ["records", "home"], "sections.astrology");
+      try {
+        sections.astrology = { records: defaultDeps.astroStore.validateRecords(astrology.records) };
+        if (hasOwn(astrology, "home")) sections.astrology.home = defaultDeps.astroStore.validateHome(astrology.home);
+      } catch (_error) {
+        fail("sections.astrology", "invalid or unsupported astrology records");
+      }
+      counts.astrology = sections.astrology.records.length + (sections.astrology.home ? 1 : 0);
+      availableSections.push("astrology");
     }
 
     return {
@@ -984,6 +1000,8 @@
       customSpreadsLibrary: customSpreadsLibrary,
       aiChatStoreApi: aiChatModule,
       aiChatStore: aiChatStore,
+      astroStore: hasOwn(input, "astroStore") ? input.astroStore :
+        (storage && defaultDeps.astroStore ? defaultDeps.astroStore.createStore(storage) : null),
       themeApi: themeApi,
       i18nApi: i18nApi,
       storage: storage,
@@ -1024,7 +1042,8 @@
       cardNotes: 0,
       customSpreads: 0,
       aiChats: 0,
-      preferences: 0
+      preferences: 0,
+      astrology: 0
     };
 
     var tasks = [];
@@ -1107,6 +1126,12 @@
       unavailableMap.preferences = true;
     }
 
+    try {
+      counts.astrology = resolved.astroStore.list().length + (resolved.astroStore.loadHome() ? 1 : 0);
+    } catch (_error) {
+      unavailableMap.astrology = true;
+    }
+
     return Promise.all(tasks).then(function () {
       var unavailable = SECTION_KEYS.filter(function (key) {
         return unavailableMap[key] === true;
@@ -1117,6 +1142,7 @@
         customSpreads: counts.customSpreads,
         aiChats: counts.aiChats,
         preferences: counts.preferences,
+        astrology: counts.astrology,
         unavailable: unavailable
       };
     });
@@ -1155,7 +1181,8 @@
       cardNotes: 0,
       customSpreads: 0,
       aiChats: 0,
-      preferences: 0
+      preferences: 0,
+      astrology: 0
     };
     var tasks = [];
 
@@ -1296,6 +1323,19 @@
       }
     }
 
+    if (requestedSections.indexOf("astrology") !== -1) {
+      try {
+        var charts = resolved.astroStore.list();
+        var home = resolved.astroStore.loadHome();
+        counts.astrology = charts.length + (home ? 1 : 0);
+        // Leave empty archives out so older clients can still read the five-section format.
+        if (counts.astrology) sections.astrology = { records: charts };
+        if (home) sections.astrology.home = home;
+      } catch (_error) {
+        unavailableMap.astrology = true;
+      }
+    }
+
     return Promise.all(tasks).then(function () {
       if (validationErrors.length > 0) {
         throw validationErrors[0];
@@ -1349,7 +1389,7 @@
       }
 
       if (totalBytes > MAX_BACKUP_BYTES) {
-        var otherSections = ["cardNotes", "customSpreads", "preferences"];
+        var otherSections = ["cardNotes", "customSpreads", "preferences", "astrology"];
         for (var oi = 0; oi < otherSections.length; oi += 1) {
           var oKey = otherSections[oi];
           if (!hasOwn(orderedSections, oKey)) continue;
@@ -2657,6 +2697,16 @@
             restored.preferences = prefOutcome.summary;
             if (prefOutcome.ok) succeededSections.push("preferences");
             return undefined;
+          }
+          if (sectionKey === "astrology") {
+            try {
+              restored.astrology = resolved.astroStore.merge(parsed.sections.astrology.records, parsed.sections.astrology.home);
+              succeededSections.push("astrology");
+            } catch (_error) {
+              restored.astrology = { imported: 0, skipped: 0, remapped: 0 };
+              recordSectionFailure(failedSections, warnings, "astrology", "storage_unavailable",
+                "could not read or save the local astrology archive");
+            }
           }
           return undefined;
         });

@@ -76,7 +76,8 @@ def open_backup_dialog(page, android, classic):
     else:
         page.locator("#fullBackupOpenBtn").click()
     expect(page.locator("#fullBackupDialog")).to_be_visible()
-    expect(page.locator("#fullBackupLocalCounts li")).to_have_count(5)
+    expect(page.locator("#fullBackupLocalCounts li")).to_have_count(6)
+    expect(page.locator('[data-backup-count-section="astrology"]')).to_be_visible()
 
 
 def close_backup_dialog(page, android):

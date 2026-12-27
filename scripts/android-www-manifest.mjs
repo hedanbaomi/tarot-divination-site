@@ -13,15 +13,21 @@ export const webOnly = [
 
 // These files exist on both surfaces and have independent implementations or licensing text.
 export const platformOwned = [
-  'index.html', 'classic.html', 'ai.html', 'lenormand.html', 'LICENSE.md', 'js/lxxxi-media.js',
+  'index.html', 'classic.html', 'ai.html', 'lenormand.html', 'astrology.html', 'LICENSE.md', 'js/lxxxi-media.js',
   'assets/cards/LXXXI_SOURCE.md', 'assets/cards/m/SOURCE.md',
 ];
 
 const styles = [
   'ai-chat', 'card-notes', 'classic-shuffle', 'custom-spreads', 'free-board', 'full-backup',
-  'lenormand', 'lxxxi-realms', 'reading-image', 'redesign', 'styles',
+  'astrology', 'astro-map', 'lenormand', 'lxxxi-realms', 'reading-image', 'redesign', 'styles',
 ];
 const scripts = [
+  'vendor/astronomy-engine',
+  'astro-app', 'astro-atlas', 'astro-books-ancient', 'astro-books-classical', 'astro-books-horary', 'astro-books-modern',
+  'astro-calendar', 'astro-context', 'astro-editor', 'astro-engine', 'astro-events', 'astro-glyphs', 'astro-horary',
+  'astro-houses', 'astro-land', 'astro-map', 'astro-meaning', 'astro-methods', 'astro-minors',
+  'astro-places', 'astro-sky', 'astro-stars', 'astro-store', 'astro-study', 'astro-tables', 'astro-tradition',
+  'astro-view', 'astro-wheel', 'astro-medical', 'astro-guide', 'astro-workbooks',
   'ai-chat-store', 'ai-context', 'ai-message-ui', 'ai-persona', 'ai-providers', 'ai-settings-ui', 'ai-skills', 'ai-telemetry', 'ai-ui',
   'announcements', 'app', 'card-notes-store', 'card-notes', 'celestial-sky', 'classic/app',
   'classic/celestial-sky', 'classic/messages', 'custom-selects', 'custom-spread-ui', 'custom-spreads',
@@ -46,6 +52,7 @@ export const shared = [
   ...scripts.map(name => `js/${name}.js`),
   ...icons.map(name => `assets/icons/${name}.webp`),
   'assets/cards/SOURCE.md', 'assets/cards/m/m-back.jpeg',
+  'assets/astro/OFL.txt',
   'assets/cards/lenormand/SOURCE.md',
   ...numberedCards('assets/cards/lenormand/', 1, 36),
   ...numberedCards('assets/cards/major-', 0, 22),

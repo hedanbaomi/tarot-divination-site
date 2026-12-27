@@ -1,0 +1,63 @@
+<!doctype html>
+<html data-platform="android" lang="zh-CN" data-skin="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08161f">
+  <meta name="description" content="星象仪 · 本命与行运星盘、星历、卜卦、择时、星体角线地图及 Quareia 占星研习。">
+  <title>星象仪 · Quareia</title>
+  <script>try { if (localStorage.getItem("quareia-astro-skin")==="paper") document.documentElement.dataset.skin="paper"; } catch (_) {}</script>
+  <link rel="stylesheet" href="css/astrology.css?v=9bf4ce1a">
+  <link rel="stylesheet" href="css/astro-map.css?v=a62a1c46">
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><canvas id="sky"></canvas></div>
+  <header class="top"><div class="mast" id="mast"></div></header>
+  <main id="main">
+    <div id="headline"></div>
+    <section id="stage"></section>
+    <noscript>请启用 JavaScript 以在设备上排盘。 Enable JavaScript for local chart calculations.</noscript>
+  </main>
+  <footer id="footer"></footer>
+  <dialog id="sheet" aria-labelledby="sheet-title"><div class="sheet-in" id="sheet-body"></div></dialog>
+  <dialog id="ask" aria-labelledby="ask-title"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div id="print-area"></div>
+  <script src="js/platform.js?v=9329788c"></script>
+  <script src="js/android-i18n-overrides.js?v=18266af8"></script>
+  <script src="js/i18n.js?v=b53ea5c5"></script>
+  <script src="js/native-file-export.js?v=9e39edd3"></script>
+  <script src="js/vendor/astronomy-engine.js?v=f41139a8"></script>
+  <script src="js/astro-atlas.js?v=7c76a816"></script>
+  <script src="js/astro-places.js?v=533a2b10"></script>
+  <script src="js/astro-houses.js?v=a16afe18"></script>
+  <script src="js/astro-minors.js?v=fda631ed"></script>
+  <script src="js/astro-engine.js?v=bb746d63"></script>
+  <script src="js/astro-stars.js?v=ef52647e"></script>
+  <script src="js/astro-events.js?v=ac4d3842"></script>
+  <script src="js/astro-tradition.js?v=90967791"></script>
+  <script src="js/astro-horary.js?v=024b135b"></script>
+  <script src="js/astro-meaning.js?v=27677411"></script>
+  <script src="js/astro-store.js?v=5009104d"></script>
+  <script src="js/astro-glyphs.js?v=f5be23ed"></script>
+  <script src="js/astro-view.js?v=0c933145"></script>
+  <script src="js/astro-wheel.js?v=265766b9"></script>
+  <script src="js/astro-land.js?v=6018f955"></script>
+  <script src="js/astro-map.js?v=2396b08a"></script>
+  <script src="js/astro-books-classical.js?v=a8ca2da3"></script>
+  <script src="js/astro-books-ancient.js?v=837afeb4"></script>
+  <script src="js/astro-books-modern.js?v=efb20ed0"></script>
+  <script src="js/astro-books-horary.js?v=a8f547ae"></script>
+  <script src="js/astro-tables.js?v=684837c5"></script>
+  <script src="js/astro-calendar.js?v=187ef2dd"></script>
+  <script src="js/astro-methods.js?v=2bbd6473"></script>
+  <script src="js/astro-workbooks.js?v=fde46935"></script>
+  <script src="js/astro-study.js?v=25c9eb39"></script>
+  <script src="js/astro-medical.js?v=13f8207e"></script>
+  <script src="js/astro-guide.js?v=313bd0eb"></script>
+  <script src="js/astro-context.js?v=8d3cceb7"></script>
+  <script src="js/astro-sky.js?v=ee41d6dd"></script>
+  <script src="js/astro-editor.js?v=0a348d3b"></script>
+  <script src="js/astro-app.js?v=7b51bf2d"></script>
+</body>
+</html>

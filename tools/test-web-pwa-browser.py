@@ -28,7 +28,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not path.startswith(site.scope):
             return self.send_error(404)
         relative = path[len(site.scope):] or "index.html"
-        if not (relative in {"index.html", "classic.html", "ai.html", "lenormand.html", "manifest.webmanifest", "sw.js"}
+        if not (relative in {"index.html", "classic.html", "ai.html", "lenormand.html", "astrology.html", "manifest.webmanifest", "sw.js"}
                 or relative.startswith(("js/", "css/", "assets/"))):
             return self.send_error(404)
         if not (ROOT / relative).resolve().is_relative_to(ROOT):
@@ -122,6 +122,13 @@ def exercise(browser, server, prefix):
         expect(page.locator("#reading .pair-text")).to_be_visible()
         assert page.evaluate("Lenormand.records()[0].cards.length") == 3
         assert page.evaluate(DECODE, "assets/cards/lenormand/01.jpeg") == [580, 856]
+        assert page.goto(base + "astrology.html").from_service_worker
+        expect(page.locator("#wheel svg.astro-wheel")).to_be_visible()
+        assert page.evaluate("AstroPlaces.search('上海')[0].zone") == "Asia/Shanghai"
+        assert page.evaluate("Number.isFinite(AstroEngine.longitude('chiron', Date.UTC(2025,0,1), AstroEngine.defaults))")
+        page.locator('[data-act="page"][data-value="study"]').click()
+        page.locator('[data-act="study-tab"][data-value="books"]').click()
+        expect(page.locator(".book-list button")).to_have_count(27)
         assert page.goto(base + "ai.html").from_service_worker
         assert page.reload().from_service_worker
         expect(page.locator("#aiPromptInput")).to_be_visible()

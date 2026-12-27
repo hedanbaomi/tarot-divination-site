@@ -1523,7 +1523,7 @@
       el.deckSelect.value = deckType;
       syncCustomSelectVisuals();
       var canLeave = historyUiController
-        ? await historyUiController.canLeaveForLenormand(!isFreeform() && spread.length > 0)
+        ? await historyUiController.canLeaveTable(!isFreeform() && spread.length > 0, "lenormand")
         : await confirmIfSpread(t("lenormand.leave"));
       if (canLeave) window.location.assign("lenormand.html");
       return;
@@ -1714,6 +1714,15 @@
 
     el.settingsToggle.addEventListener("click", toggleSettings);
     el.deckSelect.addEventListener("change", handleDeckChange);
+    var astroLink = document.getElementById("astroOpenLink");
+    if (astroLink) astroLink.addEventListener("click", async function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      var allowed = historyUiController
+        ? await historyUiController.canLeaveTable(!isFreeform() && spread.length > 0, "astro")
+        : await confirmIfSpread(t("astro.leave"));
+      if (allowed) window.location.assign("astrology.html");
+    });
     el.modeSelect.addEventListener("change", handleModeChange);
     if (el.layoutModeSelect) el.layoutModeSelect.addEventListener("change", handleLayoutModeChange);
     el.arcanaFilter.addEventListener("change", handleArcanaChange);

@@ -51,6 +51,9 @@ test("the history UI uses the authenticated analytics endpoint and fixed windows
   for (const window of ["24h", "7d", "30d"]) {
     assert.match(ADMIN_PAGE_HTML, new RegExp(`\\\"${window}\\\"`));
   }
+  assert.match(ADMIN_PAGE_HTML, /完成排盘.*data.astrology_chart_completed/);
+  assert.match(ADMIN_PAGE_HTML, /"chart_type", "星盘类型"/);
+  assert.match(ADMIN_PAGE_HTML, /"natal":"本命盘"/);
   assert.match(ADMIN_PAGE_HTML, /active_estimate_meta/);
   assert.match(ADMIN_PAGE_HTML, /distributions/);
   assert.match(ADMIN_PAGE_HTML, /daily_trend/);
