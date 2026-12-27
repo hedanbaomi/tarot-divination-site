@@ -1,5 +1,12 @@
 # Quareia Telemetry Worker deployment record
 
+## 2026-12-27 — Astrology and Lenormand
+
+- Deployed `4de5418` with `--keep-vars`. Version `1cb15b0e-4e9c-4ff0-954a-57c00c17c7cd` serves 100% of traffic on the existing custom domain. The previous version was `2de4de91-4bff-42a8-9801-edd9d27b28b8`. Bindings and the daily cron are unchanged. No database migration was required.
+- All 225 Worker tests and the deploy dry run passed. The live health check and admin page returned 200. The served admin HTML matched the source, including the new chart breakdown.
+- Both the GitHub Pages and Android origins received a non-cacheable city estimate from `/v1/sky-location`. On the live site, an unsaved visit repeated the lookup, a saved location skipped it and clearing the saved location restored it.
+- The live site and the signed Android v1.6.0 candidate each reported one test `astrology_chart_completed` event with `chart_type=event`. The web POST returned 204. The dashboard query handler ran locally against live Analytics Engine data and returned one matching event per platform with no failed sections. Opening the current sky alone did not increment the counts.
+
 ## 2026-11-16: successful AI calls only
 
 - Source: `e844205`. Updated the client completion gate to omit unsuccessful calls, including cancellations and blocked/truncated output. Successful calls without provider usage remain unknown.
