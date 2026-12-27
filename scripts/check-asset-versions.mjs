@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const pages = ['index.html', 'classic.html', 'ai.html'];
+const pages = ['index.html', 'classic.html', 'ai.html', 'lenormand.html'];
 const args = process.argv.slice(2);
 let root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 let fix = false;
@@ -118,7 +118,7 @@ function withVersion(url, expected) {
   return { current: values, next: `${path}?${updated}${fragment}` };
 }
 
-// Keep the worker's atomic install set in sync with the three published pages.
+// Keep the worker's atomic install set in sync with all published pages.
 const shellScriptsAndStyles = new Set();
 let problems = 0;
 let changes = 0;

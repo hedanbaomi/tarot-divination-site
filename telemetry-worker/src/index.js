@@ -69,7 +69,8 @@ const EVENT_DEFS = {
   }
 };
 
-const DECK_TYPES = new Set(["tarot", "mystagogus", "lxxxi"]);
+const DECK_TYPES = new Set(["tarot", "mystagogus", "lxxxi", "lenormand"]);
+const LENORMAND_COUNTS = new Set([1, 2, 3, 5, 9, 36]);
 
 // AI interpretation usage events. Only the web and Android clients emit them.
 const AI_USAGE_PLATFORMS = new Set(["android", "web"]);
@@ -466,7 +467,8 @@ function validateEvent(event) {
     if (!DECK_TYPES.has(value.deck_type)) {
       return { ok: false, error: "invalid_deck_type" };
     }
-    if (!Number.isInteger(value.card_count) || value.card_count < 1 || value.card_count > 81) {
+    if (!Number.isInteger(value.card_count) || value.card_count < 1 || value.card_count > 81 ||
+        (value.deck_type === "lenormand" && !LENORMAND_COUNTS.has(value.card_count))) {
       return { ok: false, error: "invalid_card_count" };
     }
   }

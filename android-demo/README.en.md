@@ -8,7 +8,8 @@ This is an unofficial demo. It is not affiliated with, sponsored by, or endorsed
 
 ## Features
 
-- Tarot, Mystagogus, and LXXXI deck support
+- Tarot, Mystagogus, and LXXXI on the main table
+- Select Lenormand under Advanced setup → Deck (Reading Setup → Deck in the classic UI) to open the separate table with 36 historical faces, seven layouts, bilingual meanings and pair examples. Draws, the card library and local history work offline. AI readings need a connection to the selected provider.
 - One-tap Simplified Chinese / English switching
 - The website's decks, spreads, orientation rules, and local reading history
 - Intentional card choice from a horizontally spread deck

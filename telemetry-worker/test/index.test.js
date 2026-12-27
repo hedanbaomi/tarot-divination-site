@@ -101,7 +101,7 @@ test("daily_active succeeds with the mock Analytics Engine binding", async () =>
   assert.equal(analytics.points.length, 1);
 });
 
-for (const deckType of ["tarot", "mystagogus", "lxxxi"]) {
+for (const deckType of ["tarot", "mystagogus", "lxxxi", "lenormand"]) {
   test(`reading_completed succeeds for ${deckType}`, async () => {
     const analytics = mockAnalytics();
     const response = await post(
@@ -113,6 +113,20 @@ for (const deckType of ["tarot", "mystagogus", "lxxxi"]) {
     assert.equal(analytics.points.length, 1);
   });
 }
+
+test("Lenormand rejects unsupported spread sizes and extra reading content", async () => {
+  const analytics = mockAnalytics();
+  const env = makeEnv(analytics);
+  for (const extra of [
+    ...[0, 4, 6, 8, 10, 35, 37, 81, "3", 2.5].map(card_count => ({ card_count })),
+    { card_count: 3, cards: [1, 2, 3] },
+    { card_count: 3, question: "private" }
+  ]) {
+    const event = makeEvent("reading_completed", { deck_type: "lenormand", ...extra });
+    assert.equal((await post(event, env)).status, 400);
+  }
+  assert.equal(analytics.points.length, 0);
+});
 
 test("Analytics Engine arrays use the fixed order and one index", async () => {
   const analytics = mockAnalytics();

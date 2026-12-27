@@ -1025,7 +1025,30 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     return String(row.value);
   }
 
-  function makeDistributionTable(title, rows, truncated) {
+  function deckLabel(value) {
+    if (value === "lenormand") return "雷诺曼（lenormand）";
+    if (value === "tarot") return "塔罗（tarot）";
+    if (value === "mystagogus") return "Mystagogus";
+    if (value === "lxxxi") return "LXXXI";
+    return value;
+  }
+
+  function makeDeckFilter(rows, table) {
+    var select = document.createElement("select");
+    select.setAttribute("aria-label", "筛选牌组（占比按全部牌组计算）");
+    select.add(new Option("全部牌组", ""));
+    rows.forEach(function (row) {
+      select.add(new Option(deckLabel(row.value), row.value));
+    });
+    select.addEventListener("change", function () {
+      rows.forEach(function (row, index) {
+        table.tBodies[0].rows[index].hidden = !!select.value && row.value !== select.value;
+      });
+    });
+    return select;
+  }
+
+  function makeDistributionTable(title, rows, isDeck) {
     var table = document.createElement("table");
     var caption = document.createElement("caption");
     caption.className = "sr-only";
@@ -1033,7 +1056,7 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
     table.appendChild(caption);
     var head = document.createElement("thead");
     var headRow = document.createElement("tr");
-    ["值", "计数", "比例条", "比例"].forEach(function (label, index) {
+    ["值", "计数", "比例条", isDeck ? "占全部牌组" : "比例"].forEach(function (label, index) {
       var cell = document.createElement("th");
       cell.setAttribute("scope", "col");
       cell.textContent = label;
@@ -1058,7 +1081,7 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
       var percent = total > 0 ? safeCount / total * 100 : 0;
       var line = document.createElement("tr");
       var valueCell = document.createElement("td");
-      valueCell.textContent = dimensionValue(row);
+      valueCell.textContent = isDeck ? deckLabel(dimensionValue(row)) : dimensionValue(row);
       line.appendChild(valueCell);
       var countCell = document.createElement("td");
       countCell.className = "number";
@@ -1113,7 +1136,10 @@ export const ADMIN_PAGE_HTML = `<!DOCTYPE html>
         empty.textContent = "该窗口暂无数据。";
         block.appendChild(empty);
       } else {
-        block.appendChild(makeDistributionTable(pair[1], rows, section.truncated === true));
+        var isDeck = pair[0] === "deck_type";
+        var table = makeDistributionTable(pair[1], rows, isDeck);
+        if (isDeck) block.appendChild(makeDeckFilter(rows, table));
+        block.appendChild(table);
         if (section.truncated === true) {
           var truncated = document.createElement("p");
           truncated.className = "muted";

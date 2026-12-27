@@ -818,6 +818,18 @@
       return refreshList();
     }
 
+    async function canLeaveForLenormand(hasCards) {
+      if (!hasCards && !elements.question.value.trim()) return true;
+      var pending = tableSave;
+      var saved = readingComplete && pending && await pending;
+      if (pending !== tableSave) return false;
+      if (saved && !elements.question.value.trim()) return true;
+      return globalThis.DivinationDialog.request({
+        kicker: t("confirm.kicker"), title: t("lenormand.open"), message: t("lenormand.leave"),
+        cancelLabel: t("confirm.keep"), proceedLabel: t("lenormand.continue")
+      });
+    }
+
     elements.open.addEventListener("click", openDialog);
     elements.close.addEventListener("click", closeDialog);
     elements.dialog.addEventListener("keydown", function (event) {
@@ -999,6 +1011,7 @@
 
     var controller = {
       resetQuestion: resetQuestion,
+      canLeaveForLenormand: canLeaveForLenormand,
       updateSaveAvailability: updateSaveAvailability,
       saveCompletedReading: saveCurrentReading,
       openTableInAi: openTableInAi,

@@ -27,6 +27,10 @@
       btn.type = "button";
       btn.className = "seg-btn";
       btn.textContent = opt.textContent;
+      if (opt.dataset.segLabel && window.DivinationI18n) {
+        btn.title = opt.textContent;
+        btn.textContent = window.DivinationI18n.t(opt.dataset.segLabel);
+      }
       btn.dataset.value = opt.value;
       btn.setAttribute("aria-pressed", String(opt.value === select.value));
       if (opt.value === select.value) btn.classList.add("is-on");
@@ -76,8 +80,9 @@
     return seg;
   }
 
-  /* every option gets the same slot width, so the strip reads as a switch */
+  /* Deck labels use their natural widths so all four fit on narrow screens. */
   function equalize(seg) {
+    if (seg.dataset.for === "deckSelect") return;
     var btns = seg.querySelectorAll(".seg-btn");
     var max = 0;
     for (var i = 0; i < btns.length; i++) {
@@ -167,6 +172,13 @@
       });
       select.addEventListener("change", function () { sync(select); });
     });
+    // The initial measurements are zero while Advanced setup is hidden.
+    var panel = document.getElementById("settingsPanel");
+    if (panel && typeof ResizeObserver === "function") {
+      new ResizeObserver(function () {
+        if (!panel.hidden) syncAll();
+      }).observe(panel);
+    }
   }
 
   function syncAll() {

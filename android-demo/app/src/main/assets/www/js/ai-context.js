@@ -1,6 +1,16 @@
 (function (global) {
   "use strict";
 
+  var lenormand = global.LenormandAi || (typeof require === "function" && require("./lenormand-ai.js"));
+
+  function isLenormand(reading) {
+    return reading && reading.deckType === "lenormand";
+  }
+
+  function otherReadings(readings) {
+    return Array.isArray(readings) ? readings.filter(function (r) { return !isLenormand(r); }) : [];
+  }
+
   var CJK_CHAR_RE = /[\u2E80-\u9FFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]/g;
 
   function parseTimestampMs(value) {
@@ -380,9 +390,12 @@
     if (!isSelectableReadingRecord(record)) {
       return null;
     }
-    var env = getDefaultEnvironment(options);
     var locale = resolveLocale(options, record);
     var isEnglish = locale === "en";
+    if (isLenormand(record)) {
+      return lenormand ? lenormand.resolve(record, locale, formatTimestamp(record.createdAt, isEnglish)) : null;
+    }
+    var env = getDefaultEnvironment(options);
     var deckType = record.deckType === "mystagogus" || record.deckType === "lxxxi" ? record.deckType : "tarot";
     var spread = findExactSpread(record.spreadId, deckType, env);
 
@@ -525,6 +538,7 @@
       return null;
     }
     var resolved = resolveReadingDetails(record, options);
+    if (!resolved && isLenormand(record)) return null;
     var cards = (resolved ? resolved.cards : record.cards).map(function (c, index) {
       var raw = record.cards[index] || {};
       var resolvedPosNum = parsePositivePositionNumber(c.positionNumber);
@@ -756,6 +770,7 @@
   }
 
   function formatSingleReadingMarkdown(resolved, index, total, formatContext) {
+    if (isLenormand(resolved)) return lenormand.format(resolved, index);
     var isEnglish = resolved.locale === "en";
     var ctx = formatContext && typeof formatContext === "object" ? formatContext : {};
     var skills = ctx.skills || null;
@@ -1004,8 +1019,8 @@
       : (skills && typeof skills.detectRegister === "function"
           ? skills.detectRegister({
               locale: locale,
-              resolvedReadings: resolvedList,
-              records: Array.isArray(opts.records) ? opts.records : (Array.isArray(records) ? records : []),
+              resolvedReadings: otherReadings(resolvedList),
+              records: otherReadings(opts.records || records),
               messages: Array.isArray(opts.messages) ? opts.messages : []
             })
           : "mundane");
@@ -1028,7 +1043,9 @@
       return [];
     }
     var deckType = "tarot";
-    if (/Mystagogus/i.test(text)) {
+    if (/^### \d+ · (?:Petit Lenormand|小雷诺曼)/m.test(text)) {
+      deckType = "lenormand";
+    } else if (/Mystagogus/i.test(text)) {
       deckType = "mystagogus";
     } else if (/LXXXI/i.test(text)) {
       deckType = "lxxxi";
@@ -1089,6 +1106,20 @@
       ? skills.normalizeSkillMode(opts.skillMode)
       : (typeof opts.skillMode === "string" && ["auto"].indexOf(opts.skillMode) !== -1 ? opts.skillMode : "auto");
 
+    if (resolvedReadings.some(isLenormand)) {
+      var others = otherReadings(resolvedReadings);
+      var preview = previewActiveSkills(Object.assign({}, opts, {
+        resolvedReadings: others, records: otherReadings(opts.records)
+      }));
+      preview.hasReadings = true;
+      preview.activeSkills = (others.length ? preview.activeSkills : []).concat([{
+        id: "skill-lenormand", name: effLocale === "en" ? "Petit Lenormand" : "雷诺曼连读",
+        reason: lenormand.guidance(effLocale === "en")
+      }]);
+      preview.promptBlock = [others.length && preview.promptBlock, lenormand.guidance(effLocale === "en")]
+        .filter(Boolean).join("\n\n");
+      return preview;
+    }
     if (skills && typeof skills.routeSkills === "function") {
       return skills.routeSkills({
         locale: effLocale,
@@ -1127,11 +1158,15 @@
       resolvedReadings = inferSyntheticReadingsFromMarkdown(trimmedContext, effLocale);
     }
 
+    var hasLenormand = resolvedReadings.some(isLenormand);
+    if (hasLenormand && resolvedReadings.every(isLenormand)) {
+      return lenormand.systemPrompt(isEnglish, trimmedContext, contextSummaryText);
+    }
     var routed = skills && typeof skills.routeSkills === "function"
       ? skills.routeSkills({
           locale: effLocale,
-          resolvedReadings: resolvedReadings,
-          records: Array.isArray(opts.records) ? opts.records : [],
+          resolvedReadings: otherReadings(resolvedReadings),
+          records: otherReadings(opts.records),
           messages: Array.isArray(opts.messages) ? opts.messages : [],
           skillMode: opts.skillMode,
           hasUninterpretedReading: Boolean(opts.hasUninterpretedReading)
@@ -1371,6 +1406,7 @@
           "- 如果本节有标着「语气示例」的句子，那只是示范怎么说，不是用户说过的话：别照抄它的句子。"
         ]);
 
+    if (hasLenormand) baseLines.push("", lenormand.guidance(isEnglish));
     return baseLines.join("\n");
   }
 
