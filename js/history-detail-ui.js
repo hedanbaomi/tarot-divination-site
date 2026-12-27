@@ -79,6 +79,12 @@
     return localized(sourceForCard(record, card), "name") || card.cardName;
   }
 
+  function cardSearchNames(record, card) {
+    const source = sourceForCard(record, card);
+    if (record.deckType !== "mystagogus" || !source) return [displayCardName(record, card)];
+    return [source.name, source.nameEn, source.legacyName, card.cardName];
+  }
+
   function getCardInterpretation(record, card, sourceCard) {
     if (!sourceCard) return { keywords: [], meaning: "" };
     var showReversed = record.orientationMode === "mixed" && card.orientation === "reversed";
@@ -604,6 +610,7 @@
     displaySpreadName: displaySpreadName,
     displayPositionName: displayPositionName,
     displayCardName: displayCardName,
+    cardSearchNames: cardSearchNames,
     formatTime: formatTime,
     formatMarkdown: formatMarkdown,
     imageModel: imageModel,

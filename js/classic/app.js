@@ -1172,7 +1172,7 @@
     } else if (card.deck === "mystagogus" && card.nameEn) {
       var enEl = document.createElement("span");
       enEl.className = "result-suit";
-      enEl.textContent = "M" + card.number + " · " + card.nameEn;
+      enEl.textContent = "M" + card.number + (localizedCardName(card) === card.nameEn ? "" : " · " + card.nameEn);
       header.appendChild(enEl);
     } else if (card.deck === "lxxxi" && card.nameEn) {
       var lxxxiEnEl = document.createElement("span");
@@ -1194,10 +1194,6 @@
     meaningEl.className = "result-meaning";
     meaningEl.textContent = meaning;
 
-    var sourceEl = document.createElement("div");
-    sourceEl.className = "result-source";
-    sourceEl.textContent = localizedCardSource(card);
-
     resultCard.appendChild(header);
     if (!layer) {
       var positionMeaningEl = document.createElement("div");
@@ -1209,7 +1205,12 @@
     }
     resultCard.appendChild(keywordsEl);
     resultCard.appendChild(meaningEl);
-    resultCard.appendChild(sourceEl);
+    if (card.deck !== "mystagogus") {
+      var sourceEl = document.createElement("div");
+      sourceEl.className = "result-source";
+      sourceEl.textContent = localizedCardSource(card);
+      resultCard.appendChild(sourceEl);
+    }
     return resultCard;
   }
 

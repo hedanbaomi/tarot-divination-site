@@ -99,7 +99,7 @@
       decks[deck].forEach(function (card) {
         var id = key(deck, card.id);
         if (onlySaved && !marked.has(id)) return;
-        if (query && ![card.name, card.nameEn, t("deck.name." + deck), libraryNotes.get(id)].some(function (field) {
+        if (query && ![card.name, card.nameEn, card.legacyName, t("deck.name." + deck), libraryNotes.get(id)].some(function (field) {
           return field && field.toLowerCase().includes(query);
         })) return;
         cards.appendChild(noteButton(deck, card.id, true));

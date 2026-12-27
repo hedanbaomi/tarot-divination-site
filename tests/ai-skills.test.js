@@ -400,7 +400,7 @@ test("analyzeReadingGestalt covers all 21 preset spreads, elemental/realm statis
   assert.equal(lxxxiGestalt.displacements[0].homePositionNumber, 15);
 
   // Mystagogus Position-Card Displacement + traffic-light road-sign detection:
-  // m-69 ("解开者" / Unraveller) belongs natively to Position 3 ("解开" / Unravelling) of mystagogus-layout; place it in Position 1 alongside m-78 (Dead End).
+  // m-69 (分解者 / Unraveller) belongs to Position 3 (Unravelling). Move it beside m-78 (Empty Vessel).
   const mystDisplaced = aiContext.resolveReadingDetails({
     id: "myst-disp-test",
     layoutMode: "preset",
@@ -718,3 +718,42 @@ test("Quareia semantic fidelity: LXXXI conditional reversals, single-char polari
 });
 
 
+
+test("Mystagogus resolves new Chinese labels from old snapshots and retains positional links in both languages", () => {
+  const ids = [1, 63, 69, 60, 38, 35, 36, 3, 7, 72, 65, 43, 10, null, 8, 73, 33, 34];
+  const expected = "祖气 忍耐 分解者 伙伴关系 炉灶 西门 北门 命运织者 道路 收束者 礼物 地下世界 梦境 内在世界 守护者 危险 东门 南门".split(" ");
+  const record = {
+    deckType: "mystagogus", spreadId: "mystagogus-layout", layoutMode: "preset",
+    cards: ids.map((num, i) => ({
+      cardId: "m-" + String(num || 31).padStart(2, "0"),
+      positionNumber: (i + 1) % ids.length + 1,
+      cardName: i === 0 ? "始源者" : "snapshot", positionName: "snapshot", orientation: "upright"
+    }))
+  };
+  for (const locale of ["zh-CN", "en"]) {
+    const detail = aiContext.resolveReadingDetails(record, { locale });
+    const links = aiSkills.analyzeReadingGestalt(detail, locale).displacements;
+    for (const [i, num] of ids.entries()) {
+      if (!num) continue;
+      const id = record.cards[i].cardId;
+      const card = detail.cards.find(c => c.cardId === id);
+      if (locale === "zh-CN") {
+        assert.equal(card.cardName, expected[i]);
+        assert.equal(card.positionName, expected[card.positionNumber - 1]);
+      }
+      assert.ok(links.some(d => d.cardId === id && d.homePositionNumber === i + 1), locale + " " + id);
+    }
+  }
+  assert.equal(record.cards[0].cardName, "始源者");
+});
+
+test("the final Chinese Mystagogus instructions use the new titles and conditional readings", () => {
+  const reading = aiContext.resolveReadingDetails({
+    deckType: "mystagogus", spreadId: "mystagogus-layout", layoutMode: "preset",
+    cards: [{ cardId: "m-41", positionNumber: 1 }, { cardId: "m-14", positionNumber: 10 }]
+  }, { locale: "zh-CN" });
+  const { promptBlock } = aiSkills.routeSkills({ locale: "zh-CN", resolvedReadings: [reading] });
+  assert.match(promptBlock, /缄默.*受阻.*开口/);
+  assert.match(promptBlock, /避难所.*安全/);
+  assert.doesNotMatch(promptBlock, /法诺斯|真理之声|荣光|门槛守卫|束缚者|空容器|静默|幽暗之路|圣所|限制者|砍伐者/);
+});
